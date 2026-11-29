@@ -11,8 +11,8 @@ import { el, toast } from '../../dom.js';
 import { t } from '../../i18n/index.js';
 import { avisoCompatibilidad } from './sistema.js';
 
-const APPS = ['clipkeeper', 'clonbuster', 'clipscout'];
-const PUERTOS = { clipkeeper: 8096, clonbuster: 8095, clipscout: 3001 };
+const APPS = ['clipkeeper', 'clonbuster', 'clipcut', 'clipscout'];
+const PUERTOS = { clipkeeper: 8096, clonbuster: 8095, clipcut: 8097, clipscout: 3001 };
 
 export function crearConexiones({ pintar, campo }) {
   let formularioAbierto = false;

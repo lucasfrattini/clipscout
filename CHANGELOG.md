@@ -1,5 +1,10 @@
 # Cambios
 
+## 2.31.0
+
+- **clipcut**, la cuarta app de Clipgeist (editor de clips): se puede conectar desde Ajustes → Conexiones y
+  aparece en el selector de apps. Logo nuevo de la suite.
+
 ## 2.29.0
 
 - **Vista previa** en el «⋯» de cada resultado: una tira de 6 fotogramas repartidos por todo el vídeo, sacados

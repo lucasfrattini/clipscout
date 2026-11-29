@@ -40,7 +40,7 @@ export function initCrewCabecera(contenedor) {
       }),
     ];
     contenedor.replaceChildren(
-      ...['clipscout', 'clonbuster', 'clipkeeper'].map(app => {
+      ...['clipscout', 'clonbuster', 'clipkeeper', 'clipcut'].map(app => {
         if (app === 'clipscout') {
           return el('span', {
             className: 'cc-app cs-app actual',

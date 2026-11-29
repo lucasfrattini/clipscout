@@ -22,7 +22,7 @@ const { escribirTexto } = require('../lib/ficheroJson');
  * fábrica en este mismo equipo) para ofrecer «Usar la misma cuenta que…» y conectarlas.
  */
 
-const PUERTOS = { clipscout: 3001, clonbuster: 8095, clipkeeper: 8096 };
+const PUERTOS = { clipscout: 3001, clonbuster: 8095, clipkeeper: 8096, clipcut: 8097 };
 const VARIABLES = {
   clipscout: 'CLIPGEIST_CLIPSCOUT_URL',
   clonbuster: 'CLIPGEIST_CLONBUSTER_URL',

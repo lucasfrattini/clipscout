@@ -33,7 +33,7 @@ for (const [k, v] of Object.entries(process.env)) {
   }
 }
 const PROTOCOLO = 1;
-const APPS = ['clipscout', 'clonbuster', 'clipkeeper'];
+const APPS = ['clipscout', 'clonbuster', 'clipkeeper', 'clipcut'];
 const { version } = require('../../package.json');
 
 class ErrorCrew extends Error {
