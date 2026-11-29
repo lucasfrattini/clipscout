@@ -60,7 +60,7 @@ def limites() -> list[Path]:
     return [Path.home()] + [Path(p) for p in ("/mnt", "/media", "/srv", "/data") if os.path.isdir(p)]
 
 
-PUERTOS = {"clipscout": "3001", "clonbuster": "8095", "clipkeeper": "8096"}
+PUERTOS = {"clipscout": "3001", "clonbuster": "8095", "clipkeeper": "8096", "clipcut": "8097"}
 
 
 def conectar_hermanas(datos: Path) -> list[str]:
