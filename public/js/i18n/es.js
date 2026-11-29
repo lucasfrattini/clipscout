@@ -579,7 +579,7 @@ export const es = {
   'aj.clave.nueva': 'Clave nueva generada',
   'aj.con.titulo': 'Apps conectadas',
   'aj.con.hint':
-    'clipscout encuentra vídeos, clonbuster aparta duplicados y clipkeeper los ordena. Conéctalas con su URL y su clave de API.',
+    'clipscout encuentra vídeos, clonbuster aparta duplicados, clipkeeper los ordena y clipcut los recorta. Conéctalas con su URL y su clave de API.',
   'aj.con.anadir': '+ Agregar conexión',
   'aj.con.vacio': 'Todavía no hay apps conectadas.',
   'aj.con.app': 'App',
@@ -1059,7 +1059,7 @@ export const es = {
   'aj.resp.ahora': 'Hacer una copia ahora',
   'aj.resp.hecha': 'Copia hecha',
   'aj.clave.entorno':
-    'Viene de CLIPGEIST_CLAVE (instalación conjunta): se cambia allí, en las tres apps a la vez.',
+    'Viene de CLIPGEIST_CLAVE (instalación conjunta): se cambia allí, en todas las apps a la vez.',
   'aj.con.auto': '(automática)',
   'aj.con.auto.titulo': 'Creada al arrancar por CLIPGEIST_*_URL.',
   'aj.acceso.titulo': 'Acceso',

@@ -1,5 +1,9 @@
 # Cambios
 
+## 2.31.1
+
+- El logo de la suite se ve en Ajustes → Conexiones vacío; textos de la suite con clipcut.
+
 ## 2.31.0
 
 - **clipcut**, la cuarta app de Clipgeist (editor de clips): se puede conectar desde Ajustes → Conexiones y
