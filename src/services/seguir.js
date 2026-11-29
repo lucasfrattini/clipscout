@@ -48,7 +48,17 @@ async function seguir(cuerpo = {}) {
     soloConNombre: true,
     orden: 'largos',
     sinDuracion: true,
-    activa: true,
+    // Lo que no venga se queda como estaba (al crearla: activa, en todos los sitios, sin la web abierta).
+    activa:
+      cuerpo.activa === undefined
+        ? previa
+          ? previa.activa !== false
+          : true
+        : Boolean(cuerpo.activa),
+    ...(cuerpo.sitios !== undefined
+      ? { sitios: Array.isArray(cuerpo.sitios) ? cuerpo.sitios : null }
+      : {}),
+    ...(cuerpo.abierta !== undefined ? { abierta: Boolean(cuerpo.abierta) } : {}),
     seguida: true,
   });
   return { id: p.id, creada: !previa };
@@ -69,6 +79,8 @@ function publica(p) {
     cada_dias: p.cadaDias,
     limite: p.n,
     activa: p.activa !== false,
+    sitios: p.sitios || null,
+    abierta: p.abierta === true,
     ultima,
     proxima,
     ultimos_enviados: (p.ultimo?.mandados || []).map(m => ({ titulo: m.titulo, url: m.url })),
@@ -91,4 +103,13 @@ async function quitar(id) {
   return { ok: true };
 }
 
-module.exports = { seguir, listar, quitar, publica };
+/** Dónde se puede buscar, para elegirlo por persona: clave estable y nombre. */
+async function sitios() {
+  const { listarSitios } = require('./busqueda');
+  return {
+    sitios: (await listarSitios()).map(s => ({ clave: s.clave, nombre: s.nombre })),
+    abierta: Boolean(require('../config').busqueda.searxngUrl),
+  };
+}
+
+module.exports = { seguir, listar, quitar, publica, sitios };

@@ -125,6 +125,42 @@ test('C4 · seguir: crea (201) o actualiza la de esa persona; lista; quitar', as
     },
   });
   assert.equal((await r.json()).id, id, 'la misma persona no se sigue dos veces');
+  // Sitios elegidos y pausa: se guardan, y lo que no se manda se queda como estaba.
+  r = await pedir('/api/crew/v1/seguir', {
+    metodo: 'POST',
+    clave: conexion,
+    cuerpo: {
+      persona: 'ANA PEREZ',
+      sitios: ['sitio-a', 'sitio-a', ' sitio-b '],
+      activa: false,
+      abierta: true,
+    },
+  });
+  assert.equal((await r.json()).id, id);
+  let lista0 = (await programadas.listar()).programadas.find(x => x.id === id);
+  assert.deepEqual(
+    [lista0.sitios, lista0.activa, lista0.abierta],
+    [['sitio-a', 'sitio-b'], false, true]
+  );
+  r = await pedir('/api/crew/v1/seguir', {
+    metodo: 'POST',
+    clave: conexion,
+    cuerpo: {
+      persona: 'ANA PEREZ',
+      cada_dias: 3,
+      limite: 10,
+      alias: ['Anita P'],
+      biblioteca_id: 3,
+      carpeta: 'People/Ana Pérez',
+      sitios: null,
+      activa: true,
+      abierta: false,
+    },
+  });
+  lista0 = (await programadas.listar()).programadas.find(x => x.id === id);
+  assert.deepEqual([lista0.sitios, lista0.activa], [null, true]);
+  const ss = await (await pedir('/api/crew/v1/seguir/sitios', { clave: conexion })).json();
+  assert.ok(Array.isArray(ss.sitios));
   const { programadas: lista } = await programadas.listar();
   const p = lista.find(x => x.id === id);
   assert.deepEqual(

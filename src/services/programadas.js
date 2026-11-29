@@ -97,6 +97,23 @@ function limpiarAlias(lista, termino = '') {
   return fuera.slice(0, MAX_ALIAS);
 }
 
+/** Los sitios de una programada: claves estables de sitio (`claveSitio`); null = en todos. */
+function limpiarSitios(v) {
+  if (!Array.isArray(v)) return null;
+  const claves = [
+    ...new Set(
+      v
+        .map(x =>
+          String(x ?? '')
+            .trim()
+            .slice(0, 300)
+        )
+        .filter(Boolean)
+    ),
+  ];
+  return claves.length ? claves.slice(0, 100) : null;
+}
+
 function limpiar(entrada = {}, anterior = {}) {
   const texto = (v, max = 200) =>
     String(v ?? '')
@@ -129,6 +146,8 @@ function limpiar(entrada = {}, anterior = {}) {
       : null,
     // «También en toda la web»: desactivada salvo que se marque (las guardadas antes, igual).
     abierta: Boolean(entrada.abierta ?? anterior.abierta ?? false),
+    // En qué sitios buscar (claves estables, como las búsquedas en cola): null = en todos.
+    sitios: limpiarSitios(entrada.sitios !== undefined ? entrada.sitios : anterior.sitios),
     // Fase 7: alias de la persona (NU-4: se buscan también y valen para «lleva el nombre»), la
     // biblioteca de clipkeeper de la carpeta (para lo esperado, C2) y si la creó «Seguir» (C4).
     alias: limpiarAlias(entrada.alias ?? anterior.alias, termino),
@@ -215,13 +234,14 @@ function filtrar(
 }
 
 /** Pone la búsqueda en la cola de fondo (la misma que las búsquedas a mano). Devuelve su id. */
-function iniciarBusqueda(termino, carpeta = '', abierta = false, alias = []) {
+function iniciarBusqueda(termino, carpeta = '', abierta = false, alias = [], sitios = null) {
   return fondo.iniciar(
     {
       q: termino,
       web: true,
       abierta: abierta === true,
       ...(alias.length ? { alias } : {}),
+      ...(Array.isArray(sitios) && sitios.length ? { claves: sitios } : {}),
     },
     { carpeta, origen: 'programada' }
   );
@@ -280,7 +300,13 @@ async function lanzar(id) {
   let idBusqueda;
   try {
     // Pasa por la misma cola que las búsquedas a mano: si hay otras en marcha, espera su turno.
-    idBusqueda = iniciarBusqueda(prog.termino, prog.carpeta, prog.abierta, prog.alias || []);
+    idBusqueda = iniciarBusqueda(
+      prog.termino,
+      prog.carpeta,
+      prog.abierta,
+      prog.alias || [],
+      prog.sitios || null
+    );
   } catch (error) {
     throw new crew.ErrorCrew(error.message, error.status || 500);
   }

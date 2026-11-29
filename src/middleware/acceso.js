@@ -72,6 +72,7 @@ const PERMITIDAS_CONEXION = [
   // y recuento (C7). Las que llevan un id van como expresión.
   ['POST', '/api/crew/v1/seguir'],
   ['GET', '/api/crew/v1/seguir'],
+  ['GET', '/api/crew/v1/seguir/sitios'], // dónde se puede buscar, para elegirlo por persona
   ['DELETE', /^\/api\/crew\/v1\/seguir\/[\w-]{1,64}$/],
   ['POST', '/api/crew/v1/mejorar'],
   ['GET', /^\/api\/crew\/v1\/mejorar\/[\w-]{1,64}$/],

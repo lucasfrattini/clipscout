@@ -56,6 +56,10 @@ protocolo.post(
   manejar(async req => ({ id: (await seguir.seguir(req.body || {})).id }), 201)
 );
 protocolo.get(
+  '/seguir/sitios',
+  manejar(() => seguir.sitios())
+);
+protocolo.get(
   '/seguir',
   manejar(() => seguir.listar())
 );
