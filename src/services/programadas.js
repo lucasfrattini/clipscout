@@ -209,6 +209,8 @@ function filtrar(
     bloqueadas,
     yaEnviados,
     grupos,
+    // «Seguir» manda solo: una ficha de álbum bajaría decenas de vídeos de golpe.
+    sinAlbumes: Boolean(prog.seguida),
   });
 }
 

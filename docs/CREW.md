@@ -449,7 +449,7 @@ recuperan su fila y su álbum. Las fotos que aparta clipkeeper van a la papelera
 ### clipkeeper llama a clipscout (C4–C7)
 
 - C4 «Seguir» desde la página de persona: `POST /seguir {persona, alias, biblioteca_id, carpeta, cada_dias,
-  limite}`, `GET /seguir` (se busca la de esa persona; `ultimos_enviados` puede ser lista o número) y
+limite}`, `GET /seguir` (se busca la de esa persona; `ultimos_enviados` puede ser lista o número) y
   `DELETE /seguir/{id}`.
 - C5 «Mejorables»: `POST /mejorar` (≤ 200), `GET /mejorar/{trabajo}`, `POST /mejorar/{trabajo}/enviar`.
 - C6 «Volver a descargar» (Salud): `POST /reenviar` con `sustituye_video_id` = el vídeo roto o desaparecido.

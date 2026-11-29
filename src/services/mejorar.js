@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const config = require('../config');
 const logger = require('../lib/logger');
 const { claveEnlace } = require('../lib/url');
-const { calidadDe, llevaNombre, tituloParecido } = require('../lib/recoger');
+const { calidadDe, esAlbum, llevaNombre, tituloParecido } = require('../lib/recoger');
 const { normalizar } = require('../lib/filtros');
 
 /**
@@ -63,6 +63,7 @@ function candidatosPara(item, resultados, { nombres = [], sitios = new Map() } =
     if (!url) continue;
     const k = claveEnlace(url);
     if (vistos.has(k)) continue;
+    if (esAlbum(url)) continue; // la ficha de un álbum bajaría todos sus vídeos
     if (nombres.length && !nombres.some(n => llevaNombre(r, n))) continue;
     if (item.titulo && !tituloParecido(item.titulo, r.title || '')) continue;
     const d = r.durationSeconds;

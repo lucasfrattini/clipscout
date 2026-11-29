@@ -108,6 +108,7 @@ test('elegir: duración mínima, contener, excluir y palabras bloqueadas', () =>
       excluir: 1,
       bloqueada: 1,
       sinNombre: 0,
+      album: 0,
     }
   );
 });

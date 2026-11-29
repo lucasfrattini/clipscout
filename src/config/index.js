@@ -312,6 +312,12 @@ const config = {
     palabraWeb: (process.env.FOTOS_PALABRA_WEB || '').trim(),
   },
 
+  /** Lo que se manda solo (seguir, mejorar): qué ruta delata la página de un álbum. */
+  recoger: {
+    patronAlbum:
+      process.env.RECOGER_PATRON_ALBUM || '/(a|album|albums|gallery|galleries|set|sets)/[^/]+/?$',
+  },
+
   /** NU-6 «Mejorar calidad» (C5): una búsqueda por persona (o título), con tope de tiempo. */
   mejorar: {
     busquedaMs: intFromEnv('MEJORAR_BUSQUEDA_MS', 3 * 60 * 1000),

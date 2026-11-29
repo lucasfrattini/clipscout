@@ -15,6 +15,7 @@
  *   llama, después de quitar lo que clipkeeper ya tiene).
  */
 
+const config = require('../config');
 const { claveEnlace } = require('./url');
 const {
   palabras,
@@ -40,6 +41,19 @@ function llevaNombre(item, nombre) {
   const r = relevancia(item, nombre);
   // relevancia: 70 por todas las palabras + 10 (sueltas) o + 30 (seguidas); menos de 80 = falta alguna.
   return r.relevancia === null || r.relevancia >= 80;
+}
+
+/**
+ * ¿Es la página de un álbum (varios vídeos o fotos en una misma ficha)? Mandarla a JDownloader baja
+ * el álbum entero: lo automático (seguir, mejorar) solo manda fichas de un vídeo. Configurable con
+ * `config.recoger.patronAlbum`.
+ */
+function esAlbum(enlace) {
+  try {
+    return new RegExp(config.recoger.patronAlbum, 'i').test(new URL(String(enlace)).pathname);
+  } catch {
+    return false;
+  }
 }
 
 const duracionDe = it => (Number.isFinite(it?.durationSeconds) ? it.durationSeconds : -1);
@@ -69,6 +83,7 @@ function comparador(orden) {
  * @param {string[]} [o.bloqueadas]     ya pasadas por `palabras()`
  * @param {Iterable<string>} [o.yaEnviados]  enlaces (o claves) mandados antes
  * @param {object[]} [o.grupos]         repetidos de la búsqueda: [{ miembros: [url…] }]
+ * @param {boolean} [o.sinAlbumes]      fuera las páginas de álbum (lo automático: `esAlbum`)
  * @returns {{ elegidos: {link, item, claves}[], descartes: object }}
  */
 function elegir(items, o = {}) {
@@ -131,6 +146,7 @@ function elegir(items, o = {}) {
     excluir: 0,
     bloqueada: 0,
     sinNombre: 0,
+    album: 0,
   };
   const vistos = new Set();
   const pasan = [];
@@ -142,6 +158,10 @@ function elegir(items, o = {}) {
       continue;
     }
     vistos.add(clave);
+    if (o.sinAlbumes && esAlbum(link)) {
+      descartes.album += 1;
+      continue;
+    }
     const g = grupoDeItem(it);
     const claves = g === undefined ? [clave] : [...clavesGrupo.get(g)];
     if (claves.some(k => enviados.has(k))) {
@@ -239,4 +259,12 @@ function coincidencia(item, videos) {
   return null;
 }
 
-module.exports = { elegir, calidadDe, llevaNombre, coincidencia, tituloParecido, comparador };
+module.exports = {
+  elegir,
+  esAlbum,
+  calidadDe,
+  llevaNombre,
+  coincidencia,
+  tituloParecido,
+  comparador,
+};
