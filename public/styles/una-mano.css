@@ -1576,3 +1576,49 @@ html:not(.cg-seleccionando) .buscar__casilla {
     padding: 4px 10px;
   }
 }
+
+/* S12: en la lista compacta cada pieza va en su columna aunque la casilla esté oculta (fuera del
+   modo selección no se pinta y la miniatura caía en la columna de 40 px de la casilla, pisando
+   el título). Con ratón la columna de la casilla se reserva (aparece al pasar por encima); en
+   táctil no se reserva hasta entrar en modo selección. */
+.buscar__rejilla:not(.buscar__rejilla--grande) .buscar__tarjeta {
+  grid-template-areas: 'casilla imagen texto mas';
+}
+.buscar__rejilla:not(.buscar__rejilla--grande) .buscar__casilla {
+  grid-area: casilla;
+}
+.buscar__rejilla:not(.buscar__rejilla--grande) .buscar__imagen {
+  grid-area: imagen;
+}
+.buscar__rejilla:not(.buscar__rejilla--grande) .buscar__texto {
+  grid-area: texto;
+}
+.buscar__rejilla:not(.buscar__rejilla--grande) .buscar__mas {
+  grid-area: mas;
+}
+@media (hover: none) {
+  html:not(.cg-seleccionando) .buscar__rejilla:not(.buscar__rejilla--grande) .buscar__tarjeta {
+    grid-template-columns: 80px minmax(0, 1fr) 44px;
+    grid-template-areas: 'imagen texto mas';
+  }
+}
+@media (hover: none) and (min-width: 769px) {
+  html:not(.cg-seleccionando) .buscar__rejilla:not(.buscar__rejilla--grande) .buscar__tarjeta {
+    grid-template-columns: 128px minmax(0, 1fr) 44px;
+  }
+}
+/* S12: en escritorio, la fila de sitios en varias líneas (antes se cortaba por la derecha) y la
+   columna de resultados más ancha en pantallas grandes. */
+@media (min-width: 769px) {
+  cg-chips.buscar__pestanas {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+@media (min-width: 1280px) {
+  .buscar {
+    max-width: 1240px;
+  }
+}
