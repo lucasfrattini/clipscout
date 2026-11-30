@@ -1,5 +1,45 @@
 # Cambios
 
+## 2.34.0
+
+Estabilización: todo lo de clipscout del recorrido del 2026-11-30.
+
+- **Fotos** ya no manda el álbum a nadie sin elegir persona: con «Elige a quién», el botón queda
+  desactivado (antes iba a la primera de la lista). Las portadas que faltan, con su icono.
+- **Actividad → Descargas**: las cifras de un paquete se guardan cuando JDownloader lo quita de su
+  lista (antes, «0 de 0 terminados» en todas las filas); las filas viejas dicen cuántas fichas se
+  mandaron. En «⋯», qué fichas no llegaron o fallan (y abrirlas), y por qué clipkeeper no pudo
+  escanear la carpeta. Los envíos seguidos con el mismo nombre van en un grupo que se despliega, y
+  la lista se pinta por tandas («Ver más»). Los avisos seguidos del mismo tipo, igual.
+- **Programadas** en el teléfono: los botones bajan debajo del texto (antes, una palabra por línea).
+- **Buscar**: si la mayoría de lo encontrado no lleva el nombre buscado, el botón grande ofrece solo
+  lo que lo lleva («Descargar 18 con el nombre») y lo demás va en «⋯», con la explicación.
+  Los resultados se pintan de 60 en 60 (al acercarse al final, o con «Ver más»): reabrir una
+  búsqueda de 600 ya no pinta 54.000 px. La lista compacta ya no pone la miniatura encima del
+  título; en escritorio la columna es más ancha y los sitios van en varias líneas.
+- **Recoger** no contradice a la lista («No tienes nada de…» cuando la lista decía «47 ya los
+  tienes»): dice lo que hay en clipkeeper aunque la persona no tenga ficha. Nunca texto técnico
+  crudo en pantalla: un fallo inesperado se dice claro y el detalle va a la consola.
+- **Sitios** que nunca dan resultados o cuyas descargas fallan más de la mitad: aviso en Ajustes →
+  Búsqueda y en Actividad, con «Apagar este sitio». Nunca se apagan solos.
+- **clipkeeper y «escanear»**: un 404 o 400 es definitivo (contrato en CREW.md): una petición por
+  carpeta, una línea en el registro y el motivo en Actividad (antes, 20 veces lo mismo).
+- **Registro con freno**: el mismo mensaje en ráfaga se escribe unas pocas veces y luego «(repetido
+  N veces más en 60 s)»; el ruido previsto (búsqueda parada, fichas de la red local, miniaturas que
+  un sitio no da, reintentos del navegador) pasa a nivel debug.
+- **Espacio en disco** de la carpeta de datos: umbrales en Ajustes → Sistema (de fábrica, aviso por
+  debajo de 5 GB o del 5 %, y sin búsquedas nuevas por debajo de 1 GB), aviso en Buscar, Actividad
+  y Avisos, estado en Diagnóstico. Un ENOSPC se responde 507 `disco_lleno` con una frase clara.
+- **Teléfono**: el aviso legal abre arriba; el pie de Buscar y los contadores ya no se cortan;
+  «+ Agregar conexión» y «Cerrar las demás» en una línea; Explorar sin la línea del paso que se
+  salía, el selector sin pisar la flecha y las flechas del rango de 44 px; en «Analizar enlace» el
+  botón va justo debajo de las direcciones (pegado abajo tapaba las opciones).
+- **Ajustes** más cortos: copias anteriores, «Qué sale de este equipo» y las opciones raras de la
+  búsqueda web, plegadas. Ajustes → Descargas ya no prueba el gestor solo por abrirse.
+- **Primer arranque**: los botones del asistente salían sin estilo (faltaba la hoja común); la
+  contraseña corta se dice sin ir al servidor.
+- La página 404 nombra el menú de verdad (abajo en el teléfono, a la izquierda en el ordenador).
+
 ## 2.33.0
 
 - C8: `POST /api/crew/v1/descargas/quitar` (`{ids}`) para «Quitar de la lista» en «En camino»; solo
@@ -21,8 +61,8 @@
 ## 2.32.0
 
 - Lo que se manda a JDownloader llega limpio: fuera los avances (previews, trailers, teasers) y lo
-  que dura menos de lo configurado (90 s por defecto). Las dos cosas se cambian en *Ajustes →
-  Filtros*; el aviso dice cuántos se dejaron fuera.
+  que dura menos de lo configurado (90 s por defecto). Las dos cosas se cambian en _Ajustes →
+  Filtros_; el aviso dice cuántos se dejaron fuera.
 - Protocolo C8: `GET /api/crew/v1/descargas` (paquetes de los últimos 14 días con su estado) y
   `POST /api/crew/v1/descargas/:id/reintentar`, para la pantalla «En camino» de clipkeeper.
 - Modo discreto: si clipkeeper lo tiene activo, el historial, las seguidas y las búsquedas

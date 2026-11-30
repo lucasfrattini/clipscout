@@ -203,7 +203,9 @@ Todas las respuestas de error, en las tres apps:
   `direccion_bloqueada`, `demasiadas_peticiones`, `ajustes_ilegibles`, `ya_hay_usuario`,
   `sin_usuario`, `credenciales_incorrectas`, `copia_no_valida`, `copia_de_otra_app`,
   `copia_mas_nueva` (los tres de las copias, comunes con las otras apps desde la 2.24; antes
-  `copia_invalida` y `version_mas_nueva`). Además conserva los campos de antes (`error`, `code`).
+  `copia_invalida` y `version_mas_nueva`) y, desde la 2.34, `disco_lleno` (507: el disco de datos
+  está lleno o por debajo del mínimo de Ajustes). Además conserva los campos de antes (`error`,
+  `code`).
 
 ## Diagnóstico y salud (SU-11, fase 5)
 

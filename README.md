@@ -113,12 +113,17 @@ progress, real cancellation and export.
   sites; **Test** shows the address you go out with. If it stops answering, clipscout says so
   instead of every site timing out.
 - **Broken-site warning**: a site that returns nothing twice in a row is flagged in _Activity_ and
-  _Settings → Sites_, with **Set up again** in its **⋯**.
+  _Settings → Sites_, with **Set up again** in its **⋯**. A site that never returned anything, or
+  whose downloads mostly fail, is flagged with a button to turn it off (it is never turned off on
+  its own).
+- **Disk space**: clipscout watches the free space of its data folder (limits in _Settings →
+  System_; by default it warns below 5 GB or 5 % and stops starting searches below 1 GB). A full
+  disk is reported in plain words, never as a silent error.
 - **Safe to run**: SSRF protection, per-host throttling, rate limiting, memory
   and time caps. English and Spanish interface; API errors carry a `codigo` and come in the
   language of the request.
-- **Diagnostics** (_Settings → System_): what works and what doesn't (settings, data folder,
-  built-in browser, outbound proxy, download manager, connected apps), the latest log lines and a
+- **Diagnostics** (_Settings → System_): what works and what doesn't (settings, data folder, disk
+  space, built-in browser, outbound proxy, download manager, connected apps), the latest log lines and a
   downloadable report with no paths, file names or keys. `GET /api/salud` is an honest health
   check (no login).
 - **Updates and privacy** (_Settings → System → About_): a dot on **Apps** when there is a new
