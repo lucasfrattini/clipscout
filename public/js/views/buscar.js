@@ -78,6 +78,12 @@ export function createBuscarView(root) {
   const apagados = leerApagados();
   let estado = new Map(); // id → { fase: 'espera'|'busca'|'fin'|'error', total, error, bloqueo }
   let resultados = []; // { sitio, url, sourceUrl, title, thumbnail, duration, durationSeconds }
+  // Enlaces distintos por sitio y en total: lo que cuentan las pestañas (sin los repetidos).
+  let enlacesPorSitio = new Map();
+  let enlacesTodos = new Set();
+  // Ficheros ya en la lista y, por sitio, cuántas veces llegó otra vez uno que ya estaba.
+  let ficherosVistos = new Set();
+  let mismoFichero = new Map();
   let pestana = 'todos';
   let fuente = null;
   // La búsqueda corre en el servidor: la página solo la mira. Se guarda por dónde iba para
@@ -1563,10 +1569,17 @@ export function createBuscarView(root) {
       aplicados = new Set();
     }
     const nuevos = sitios.filter(s => s.porDefecto === false && !aplicados.has(s.nombre));
-    if (nuevos.length === 0) return;
+    // Vuelto a encender en Ajustes: también vuelve a buscarse aquí (si no, quedaba apagado en
+    // este navegador para siempre).
+    const reencendidos = sitios.filter(s => s.porDefecto !== false && aplicados.has(s.nombre));
+    if (nuevos.length === 0 && reencendidos.length === 0) return;
     for (const s of nuevos) {
       apagados.add(s.nombre);
       aplicados.add(s.nombre);
+    }
+    for (const s of reencendidos) {
+      apagados.delete(s.nombre);
+      aplicados.delete(s.nombre);
     }
     guardarApagados(apagados);
     guardar(CLAVE_FUERA, JSON.stringify([...aplicados]));
@@ -1637,6 +1650,10 @@ export function createBuscarView(root) {
   /** Vacía lo de la búsqueda anterior antes de mirar otra. */
   function reiniciar() {
     resultados = [];
+    enlacesPorSitio = new Map();
+    enlacesTodos = new Set();
+    ficherosVistos = new Set();
+    mismoFichero = new Map();
     estado = new Map();
     descartados.clear();
     copias = new Map();
@@ -1906,11 +1923,25 @@ export function createBuscarView(root) {
               }
         );
       } else if (m.type === 'resultados') {
-        for (const it of m.items) resultados.push({ ...it, sitio: m.sitio });
-        estado.set(m.sitio, {
-          ...estado.get(m.sitio),
-          total: (estado.get(m.sitio)?.total || 0) + m.items.length,
-        });
+        // Estabilización 2: la cifra de cada pestaña cuenta enlaces DISTINTOS. Con los alias de
+        // la persona el mismo vídeo llega dos veces del mismo sitio, y la pestaña decía «Sitio A
+        // 72» cuando al tocarla salían 48.
+        // El MISMO fichero otra vez (el alias lo vuelve a encontrar en el mismo sitio) no entra
+        // dos veces en la lista: se cuenta como repetido y ya. Si entraba, «ya enviados» decía 44
+        // tras mandar 28 y cada fila salía con «+2» (lo contaban el servidor y la página).
+        const vistos = enlacesPorSitio.get(m.sitio) || new Set();
+        enlacesPorSitio.set(m.sitio, vistos);
+        for (const it of m.items) {
+          if (ficherosVistos.has(it.url)) {
+            mismoFichero.set(m.sitio, (mismoFichero.get(m.sitio) || 0) + 1);
+            continue;
+          }
+          ficherosVistos.add(it.url);
+          resultados.push({ ...it, sitio: m.sitio });
+          vistos.add(enlaceDe(it));
+          enlacesTodos.add(enlaceDe(it));
+        }
+        estado.set(m.sitio, { ...estado.get(m.sitio), total: vistos.size });
       } else if (m.type === 'sitio_fin') {
         estado.set(m.sitio, {
           ...estado.get(m.sitio),
@@ -2395,7 +2426,7 @@ export function createBuscarView(root) {
     // Marcas por sitio (recuento + estado) y «Filtros (N)».
     // Solo se rehacen si cambió algo (llegan tandas cada 80 ms y casi siempre es lo mismo).
     const datosMarcas = [
-      ['todos', t('buscar.todos'), resultados.length, buscando ? { fase: 'busca' } : null],
+      ['todos', t('buscar.todos'), enlacesTodos.size, buscando ? { fase: 'busca' } : null],
     ];
     for (const [id, e] of estado) {
       if (nombreSitio(id)) datosMarcas.push([id, nombreSitio(id), e.total || 0, e]);
@@ -2435,6 +2466,13 @@ export function createBuscarView(root) {
     const pasada = calcular();
     ultimaPasada = pasada;
     const { lista } = pasada;
+    const repetidos =
+      pasada.repetidos +
+      (ocultarRepetidos
+        ? pestana === 'todos'
+          ? [...mismoFichero.values()].reduce((a, n) => a + n, 0)
+          : mismoFichero.get(pestana) || 0
+        : 0);
 
     // Una línea: estado de la búsqueda, cuántos se ven y lo oculto que se puede recuperar. Los
     // botones son SIEMPRE los mismos nodos (solo cambia su texto): rehacerlos con cada tanda (cada
@@ -2444,7 +2482,7 @@ export function createBuscarView(root) {
     estadoTexto.textContent =
       (quedan || enCola || parada ? `${textoEstado()} · ` : '') +
       tp('buscar.resultados', lista.length) +
-      (pasada.repetidos ? ` · ${tp('buscar.repetidos', pasada.repetidos)}` : '') +
+      (repetidos ? ` · ${tp('buscar.repetidos', repetidos)}` : '') +
       (pasada.enAlbumes > 0 ? ` · ${tp('buscar.enAlbumes', pasada.enAlbumes)}` : '');
     const fase = quedan || enCola || parada ? textoEstado() : tp('buscar.resultados', lista.length);
     const anuncio = quedan || enCola ? fase.replace(/\d+/g, '') : fase;
@@ -2625,6 +2663,9 @@ export function createBuscarView(root) {
 
   return {
     focus: () => {
+      // Lo cambiado en Ajustes → Sitios (apagar o encender uno) vale al volver, sin recargar:
+      // antes seguía buscando en el sitio recién apagado hasta recargar la página.
+      cargarSitios();
       comprobarProxy();
       comprobarDisco();
       pintarRecientes();

@@ -1290,9 +1290,9 @@ export function createVideoView(container) {
         el('div', {
           className: 'video-card',
           children: [
-            el('div', { className: 'skeleton', attrs: { style: 'width: 40%' } }),
+            el('div', { className: 'skeleton skeleton--40' }),
             el('div', { className: 'skeleton' }),
-            el('div', { className: 'skeleton', attrs: { style: 'width: 70%' } }),
+            el('div', { className: 'skeleton skeleton--70' }),
           ],
         })
       )

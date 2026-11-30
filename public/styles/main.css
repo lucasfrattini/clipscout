@@ -1665,6 +1665,8 @@ a {
 
 .video-card__foot {
   display: flex;
+  /* En el teléfono no caben los cuatro en una fila: «JDownloader» se encogía y salía cortado. */
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: auto;
 }
@@ -1744,6 +1746,16 @@ a {
   animation: shimmer 1.4s ease infinite;
 }
 
+/* Anchos del esqueleto con clase: un `style` en línea lo bloquea la CSP (style-src 'self') y
+   llenaba la consola de errores al analizar un enlace. */
+.skeleton--40 {
+  width: 40%;
+}
+
+.skeleton--70 {
+  width: 70%;
+}
+
 @keyframes shimmer {
   0% {
     background-position: 100% 50%;
@@ -1785,6 +1797,17 @@ a {
 }
 
 /* ── Toasts ──────────────────────────────────────────────────────────── */
+
+/*
+ * Con un diálogo de confirmar abierto, el aviso común (cg-aviso, abajo) caía justo encima de su
+ * botón principal: «Siguiendo a Berta» tapaba «Dejar de seguir» y el toque se lo llevaba el aviso
+ * (lo vio el recorrido de la estabilización 2). Mientras haya diálogo, el aviso va arriba.
+ */
+body:has(cg-dialogo[abierto]) cg-aviso,
+body:has(.dialog-overlay) cg-aviso {
+  bottom: auto;
+  top: calc(var(--cg-seguro-arriba, 0px) + 12px);
+}
 
 .toasts {
   position: fixed;

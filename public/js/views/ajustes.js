@@ -507,7 +507,10 @@ export function createAjustesView(raiz) {
       .then(d => {
         for (const b of d.bibliotecas || []) {
           biblioteca.append(
-            el('option', { attrs: { value: String(b.id) }, text: `${b.nombre} — ${b.ruta}` })
+            el('option', {
+              attrs: { value: String(b.id) },
+              text: b.ruta ? `${b.nombre} — ${b.ruta}` : b.nombre,
+            })
           );
         }
         if (bibliotecaGuardada !== null) biblioteca.value = String(bibliotecaGuardada);
