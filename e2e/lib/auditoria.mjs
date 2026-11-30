@@ -11,8 +11,23 @@
 // Las excepciones son explícitas: una lista de { regla, patron, motivo } por recorrido o por
 // pantalla. Nada de silenciar una regla entera.
 
+import fs from 'node:fs';
+
+/** Las claves de verdad de los diccionarios, para reconocer una clave que se coló sin traducir. */
+const CLAVES_I18N = [
+  ...new Set(
+    ['es', 'en'].flatMap(idioma =>
+      [
+        ...fs
+          .readFileSync(new URL(`../../public/js/i18n/${idioma}.js`, import.meta.url), 'utf8')
+          .matchAll(/^\s*'([a-zA-Z0-9_.]+)':/gm),
+      ].map(m => m[1])
+    )
+  ),
+];
+
 /** Lo que se mira dentro de la página. Devuelve { regla: [detalles] }. */
-function revisarEnPagina({ maxNodos }) {
+function revisarEnPagina({ maxNodos, claves }) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const visible = e => {
@@ -169,13 +184,10 @@ function revisarEnPagina({ maxNodos }) {
   }
   for (const linea of texto.split('\n')) {
     const l = linea.trim();
-    // Clave de traducción suelta: «buscar.estado.terminado» (no nombres de fichero ni dominios).
-    if (
-      /^[a-z]{2,12}(\.[a-zA-Z0-9_]+){1,4}$/.test(l) &&
-      !/\.(mp4|mkv|jpe?g|png|com|net|org|db|json|txt|log|js|md|test|local|lan|es|io)$/i.test(l)
-    ) {
-      raros.add(`clave i18n: ${l}`);
-    }
+    // Clave de traducción suelta: solo si el texto ES una clave real de los diccionarios. Adivinar
+    // por la forma («a.b») marcaba los dominios de los sitios de verdad («algo.tv») en el primer
+    // despliegue real de la 2.35.0.
+    if (claves.includes(l)) raros.add(`clave i18n: ${l}`);
     if (/\{[a-zA-Z_]+\}/.test(l) && l.length < 160 && !/\{q\}/.test(l))
       raros.add(`sin rellenar: ${l.slice(0, 80)}`);
   }
@@ -254,7 +266,7 @@ export function crearAuditor({
     await pagina.waitForTimeout(esperaMs); // que acaben las transiciones (hojas, marcas)
     let r;
     try {
-      r = await pagina.evaluate(revisarEnPagina, { maxNodos });
+      r = await pagina.evaluate(revisarEnPagina, { maxNodos, claves: CLAVES_I18N });
     } catch (error) {
       r = { excepcion: [`no se pudo revisar: ${error.message}`] };
     }

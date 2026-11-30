@@ -150,7 +150,17 @@ async function main() {
   console.log(`· API: ${RUTAS_API.length - fallos.length} de ${RUTAS_API.length} rutas bien`);
 
   // 2. Las pantallas en un iPhone 13, sin poder cambiar nada.
-  const { chromium, devices } = await import(process.env.PLAYWRIGHT || 'playwright');
+  // El mismo orden que e2e/correr: la variable, el del proyecto o el propio de e2e/.pw (fuera de git).
+  // desplegar.sh no pasa PLAYWRIGHT, así que sin este respaldo el paso 6 fallaba en el primer
+  // despliegue real (2.35.0) aunque la instancia estuviera bien.
+  const candidatoPw = [
+    process.env.PLAYWRIGHT,
+    path.join(__dirname, '..', 'node_modules', 'playwright', 'index.mjs'),
+    path.join(__dirname, '.pw', 'node_modules', 'playwright', 'index.mjs'),
+  ].find((p) => p && fs.existsSync(p));
+  const { chromium, devices } = await import(
+    candidatoPw ? require('url').pathToFileURL(candidatoPw).href : 'playwright'
+  );
   const { crearAuditor } = await import('./lib/auditoria.mjs');
   const salida = o.salida || fs.mkdtempSync(path.join(os.tmpdir(), 'clipscout-tras-desplegar-'));
   fs.mkdirSync(salida, { recursive: true });
