@@ -17,6 +17,7 @@ import {
   tamanosPrimeros,
   tipoDeEntrada,
   repartirPorNombre,
+  pareceNombre,
 } from '../buscarModelo.js';
 
 /** El «sitio» de lo encontrado en toda la web (no es una configuración guardada). */
@@ -1207,6 +1208,7 @@ export function createBuscarView(root) {
   // Enlaces que llevan el nombre según el servidor (criterio exacto de Recoger) o null.
   let conNombre = null;
   let conNombreDe = '';
+  let esPersona = null; // lo dice el servidor (persona de clipkeeper o forma de nombre)
   async function pedirConNombre() {
     const id = trabajoVisto || trabajo;
     if (!id || tipoDeEntrada(ultimaBusqueda) !== 'palabra') return;
@@ -1214,6 +1216,7 @@ export function createBuscarView(root) {
       const r = await recoger.conNombre({ busqueda: id, nombre: ultimaBusqueda });
       if ((trabajoVisto || trabajo) !== id) return;
       conNombre = new Set(r.enlaces || []);
+      esPersona = typeof r.persona === 'boolean' ? r.persona : null;
       conNombreDe = id;
       pintarResultados();
     } catch {
@@ -1225,7 +1228,13 @@ export function createBuscarView(root) {
       ? repartirPorNombre(
           lista,
           todo,
-          conNombreDe && conNombreDe === (trabajoVisto || trabajo) ? conNombre : null
+          conNombreDe && conNombreDe === (trabajoVisto || trabajo) ? conNombre : null,
+          {
+            persona:
+              conNombreDe && conNombreDe === (trabajoVisto || trabajo) && esPersona !== null
+                ? esPersona
+                : pareceNombre(ultimaBusqueda),
+          }
         )
       : { con: todo, sin: [], dividir: false, ninguno: false };
   const reparto = () => {
@@ -1266,7 +1275,18 @@ export function createBuscarView(root) {
               texto: tp('buscar.descargarSinNombre', r.sin.length),
               fn: () => descargar(r.sin),
             },
-            { texto: t('buscar.descargarTodo', { n: r.todo.length }), fn: () => descargar(r.todo) },
+            {
+              texto: t('buscar.descargarTodo', { n: r.todo.length }),
+              // 30/11: mandar también lo que no lleva el nombre se confirma, diciendo cuántos.
+              fn: async () => {
+                const si = await window.cgConfirmar({
+                  titulo: t('buscar.descargarTodo', { n: r.todo.length }),
+                  texto: tp('buscar.todoSinNombre', r.sin.length, { q: ultimaBusqueda }),
+                  aceptar: t('buscar.descargarIgual'),
+                });
+                if (si) descargar(r.todo);
+              },
+            },
           ],
         });
       },
@@ -1664,6 +1684,7 @@ export function createBuscarView(root) {
     verHasta = TANDA_FILAS;
     conNombre = null;
     conNombreDe = '';
+    esPersona = null;
     enCola = null;
     parada = false;
     filas.clear();

@@ -1310,6 +1310,15 @@ cg-chips.actividad__pestanas {
   color: var(--cg-ok);
   font-size: 0.78rem;
 }
+/* 30/11: el álbum que no lleva el nombre completo no va elegido; se dice por qué. */
+.fotos__sin-nombre {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: var(--cg-radio-total);
+  background: var(--c-surface-2, rgba(127, 127, 127, 0.15));
+  color: var(--c-text-muted);
+  font-size: 0.78rem;
+}
 .fotos .cs-hoja-pie {
   display: flex;
   gap: 8px;

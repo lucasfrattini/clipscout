@@ -842,6 +842,10 @@ export const en = {
   'buscar.ningunoNota.varios':
     'None of the {n} results has «{q}» in its title or address. Download them anyway?',
   'buscar.descargarTodo': '⬇ Download all ({n})',
+  'buscar.todoSinNombre.uno':
+    'This also includes 1 result without «{q}» in its title or address (it may be someone else). Download everything anyway?',
+  'buscar.todoSinNombre.varios':
+    'This also includes {n} results without «{q}» in their title or address (they may be other people). Download everything anyway?',
   'jd.nueva.nombre': 'Folder name (for example, the person’s name):',
   'buscar.destino.nueva': '+ New folder…',
   'carpeta.titulo': 'Where should it go?',
@@ -1569,6 +1573,11 @@ export const en = {
   'fotos.mandar.uno': 'Send 1 album to {persona}',
   'fotos.mandar.varios': 'Send {n} albums to {persona}',
   'fotos.tengo': 'Already yours',
+  'fotos.sinNombre': 'Without the name',
+  'fotos.sinNombreNota.uno':
+    '1 album does not have the full «{q}» in its title: it is not selected; tap it if it is theirs.',
+  'fotos.sinNombreNota.varios':
+    '{n} albums do not have the full «{q}» in their title: they are not selected; tap the ones that are theirs.',
   'fotos.faltan': 'You have {n}: photos missing',
   'fotos.enCamino': 'On its way',
   'fotos.nFotos.uno': '1 photo',

@@ -172,11 +172,29 @@ export const tamanosPrimeros = total => [5, 10, 20, 50].filter(n => n < total);
 export const llevaElNombre = r => !Number.isFinite(r?.relevancia) || r.relevancia >= 80;
 
 /**
- * S3: reparte lo de «Descargar todo» (`enlaces`, ya sin lo que tengo ni lo enviado) entre lo que
- * lleva el nombre y lo que no. `dividir` es true cuando la MAYORÍA no lo lleva: entonces el botón
- * grande solo ofrece lo que lo lleva y lo demás va aparte (y se confirma). Pura.
+ * ¿Lo buscado tiene forma de nombre de persona? (dos a cinco palabras de letras). La misma regla
+ * que `pareceNombre` de lib/recoger.js en el servidor, para cuando aún no ha contestado. Pura.
  */
-export function repartirPorNombre(lista, enlaces, conNombre = null) {
+export function pareceNombre(termino) {
+  const t = String(termino || '').trim();
+  if (!t || /^https?:\/\//i.test(t)) return false;
+  const partes = t.split(/\s+/);
+  return (
+    partes.length >= 2 && partes.length <= 5 && partes.every(p => /^[\p{L}][\p{L}'’.-]*$/u.test(p))
+  );
+}
+
+/**
+ * S3: reparte lo de «Descargar todo» (`enlaces`, ya sin lo que tengo ni lo enviado) entre lo que
+ * lleva el nombre y lo que no. `dividir` es true cuando el botón grande solo debe ofrecer lo que
+ * lo lleva (lo demás va aparte, en «⋯», y se confirma):
+ * - si lo buscado es una persona (`persona`: de clipkeeper o con forma de nombre), en cuanto UNO
+ *   no lo lleva. El 30/11, «Sky Bri» con la mayoría bien mandó 152 fichas, muchas de otras
+ *   personas que solo compartían «Sky»;
+ * - si no, cuando la MAYORÍA no lo lleva (2.34.0).
+ * Pura.
+ */
+export function repartirPorNombre(lista, enlaces, conNombre = null, { persona = false } = {}) {
   // 2.34.1: con `conNombre` (los enlaces que el servidor da por buenos con el criterio exacto de
   // Recoger: nombre y alias, sobre la búsqueda entera) manda eso; sin él (búsqueda aún en marcha),
   // la relevancia de cada resultado.
@@ -191,5 +209,6 @@ export function repartirPorNombre(lista, enlaces, conNombre = null) {
   for (const e of enlaces) (lleva.get(e) === false ? sin : con).push(e);
   // Si ninguno lo lleva no se divide: el botón grande sigue siendo «Descargar todo (N)», con aviso.
   const ninguno = con.length === 0 && sin.length > 0;
-  return { con, sin, dividir: !ninguno && sin.length > con.length, ninguno };
+  const dividir = !ninguno && (persona ? sin.length > 0 : sin.length > con.length);
+  return { con, sin, dividir, ninguno };
 }

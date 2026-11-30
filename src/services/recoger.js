@@ -5,7 +5,7 @@ const fondo = require('./busquedasFondo');
 const paquetesJd = require('./paquetesJd');
 const estadisticas = require('./estadisticas');
 const filtrosGlobales = require('./filtrosGlobales');
-const { elegir, coincidencia, calidadDe, llevaNombre } = require('../lib/recoger');
+const { elegir, coincidencia, calidadDe, llevaNombre, pareceNombre } = require('../lib/recoger');
 
 /**
  * «Recoger» (CS-N1): de lo que encontró una búsqueda de una persona o un término, los N vídeos que
@@ -178,9 +178,9 @@ async function conNombre(entrada = {}) {
   const foto = id ? instantanea(id) : null;
   if (!foto) throw new crew.ErrorCrew('Esa búsqueda ya no existe: vuelve a buscar.', 404);
   const nombre = String(entrada.nombre || foto.q || '').trim();
-  const { alias } = await require('./personas')
+  const { alias, persona } = await require('./personas')
     .aliasDe(nombre)
-    .catch(() => ({ alias: [] }));
+    .catch(() => ({ alias: [], persona: null }));
   const nombres = [nombre, ...(alias || [])].filter(Boolean);
   const enlaces = new Set();
   for (const it of foto.items) {
@@ -192,6 +192,8 @@ async function conNombre(entrada = {}) {
     terminada: foto.terminada,
     total: foto.items.length,
     enlaces: [...enlaces],
+    // 30/11: con un nombre de persona, Buscar manda con el botón principal SOLO lo que lo lleva.
+    persona: Boolean(persona) || pareceNombre(nombre),
   };
 }
 

@@ -11,7 +11,7 @@ const crew = require('./crew');
 const fondo = require('./busquedasFondo');
 const jd = require('./jdownloader');
 const filtrosGlobales = require('./filtrosGlobales');
-const { elegir } = require('../lib/recoger');
+const { elegir, pareceNombre } = require('../lib/recoger');
 
 /**
  * Búsquedas programadas: una búsqueda guardada que se repite sola cada N días y manda a
@@ -218,7 +218,14 @@ function filtrar(
   return elegir(items, {
     nombre: prog.persona || prog.termino,
     alias: prog.alias || [],
-    soloConNombre: Boolean(prog.soloConNombre),
+    // Con un nombre de persona (la programada lleva persona, la sigue o lo buscado tiene forma de
+    // nombre), nunca se manda nada que no lo lleve, marque lo que marque la programada (30/11).
+    soloConNombre:
+      Boolean(prog.soloConNombre) ||
+      Boolean(prog.seguida) ||
+      Boolean(prog.persona) ||
+      Boolean(prog.esPersona) ||
+      pareceNombre(prog.persona || prog.termino),
     // Sin `orden` (las de antes), el de la búsqueda.
     orden: prog.orden || null,
     minutosMinimo: prog.minutosMinimo,
@@ -354,9 +361,13 @@ async function terminar(id, prog, busqueda) {
   try {
     const { items, grupos, error } = await busqueda;
     const enviados = await enviadosDe(id);
+    // Una persona de clipkeeper con un nombre de una palabra también cuenta como nombre.
+    const { persona: deClipkeeper } = await require('./personas')
+      .aliasDe(prog.persona || prog.termino)
+      .catch(() => ({ persona: null }));
     const { elegidos, descartes } = filtrar(
       items,
-      prog,
+      { ...prog, esPersona: Boolean(deClipkeeper) },
       enviados,
       filtrosGlobales.bloqueadas(),
       grupos
@@ -479,7 +490,14 @@ async function comprobar() {
     ).terminada;
   } catch (error) {
     // 409: la cola está llena (o ya hay otra programada). Se reintenta en la próxima vuelta.
-    if (error.status !== 409) logger.warn(`Programada «${pendiente.termino}»: ${error.message}`);
+    if (error.status !== 409) {
+      logger.warn(`Programada «${pendiente.termino}»: ${error.message}`);
+      require('./erroresGuardados').anotarTrabajo(
+        'programadas',
+        'Una búsqueda programada falló.',
+        error
+      );
+    }
   }
 }
 

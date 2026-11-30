@@ -11,7 +11,7 @@ import { fase7, textoError } from '../api.js';
 import { el, toast } from '../dom.js';
 import { t, tp } from '../i18n/index.js';
 import { abrirHoja } from '../hojas.js';
-import { personaDe } from '../fotosModelo.js';
+import { albumLlevaNombre, personaDe } from '../fotosModelo.js';
 
 const normal = s =>
   String(s || '')
@@ -43,6 +43,10 @@ export function abrirFotos(c) {
   let conectado = false;
   const elegidos = new Set(); // url
   let enviando = false;
+  // Lo buscado y, si es una persona de clipkeeper, sus alias: el álbum que no lleva ninguno no se
+  // elige solo y lo dice («sin el nombre»).
+  let nombres = [c.q];
+  const llevaNombre = a => albumLlevaNombre(a, nombres);
 
   const estado = el('p', { className: 'fotos__estado', attrs: { role: 'status' } });
   const notas = el('p', { className: 'fotos__notas' });
@@ -148,6 +152,9 @@ export function abrirFotos(c) {
                 .join(' · '),
             }),
             tengo ? el('span', { className: 'fotos__tengo', text: tengo }) : null,
+            llevaNombre(a)
+              ? null
+              : el('span', { className: 'fotos__sin-nombre', text: t('fotos.sinNombre') }),
           ],
         }),
       ],
@@ -177,7 +184,10 @@ export function abrirFotos(c) {
       el('option', { attrs: { value: '' }, text: t('fotos.eligePersona') }),
       ...personas.map((p, i) => el('option', { attrs: { value: String(i) }, text: p.nombre }))
     );
-    if (propia >= 0) selPersona.value = String(propia);
+    if (propia >= 0) {
+      selPersona.value = String(propia);
+      nombres = [c.q, personas[propia].nombre, ...(personas[propia].alias || [])];
+    }
     const sinLista = !conectado || personas.length === 0;
     selPersona.hidden = sinLista;
     textoPersona.hidden = !sinLista;
@@ -199,8 +209,16 @@ export function abrirFotos(c) {
       notas.textContent = fallidos.length
         ? t('fotos.fallaron', { lista: fallidos.join(', ') })
         : '';
-      // Lo que no tengo, elegido de entrada: así suele bastar un toque.
-      for (const a of albumes) if (!a.tengo?.estado) elegidos.add(a.url);
+      // Lo que no tengo y lleva el nombre, elegido de entrada: así suele bastar un toque. Lo que no
+      // lleva el nombre completo se elige a mano (30/11).
+      await personasListas;
+      for (const a of albumes) if (!a.tengo?.estado && llevaNombre(a)) elegidos.add(a.url);
+      const sinNombre = albumes.filter(a => !llevaNombre(a)).length;
+      if (sinNombre) {
+        notas.textContent = [notas.textContent, tp('fotos.sinNombreNota', sinNombre, { q: c.q })]
+          .filter(Boolean)
+          .join(' ');
+      }
       pintar();
     } catch (error) {
       estado.textContent = textoError(error);
@@ -256,7 +274,7 @@ export function abrirFotos(c) {
     once: true,
   });
 
-  cargarPersonas();
+  const personasListas = cargarPersonas();
   buscar();
   return hoja;
 }

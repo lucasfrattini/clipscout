@@ -58,6 +58,24 @@ function llevaNombre(item, nombre) {
 }
 
 /**
+ * ¿Lo buscado tiene forma de nombre de persona? Dos a cinco palabras de letras («Ana Pérez»,
+ * «Sky Bri»). Con un nombre, lo que se manda solo (el botón principal de Buscar, las programadas,
+ * «Seguir», las fotos) es SIEMPRE lo que lo lleva entero: el 30/11, «Sky Bri» mandó 152 fichas a
+ * su carpeta, muchas de otras personas que solo compartían «Sky». Una persona de clipkeeper con un
+ * nombre de una palabra la reconoce quien llama (que sabe de clipkeeper). Pura.
+ */
+function pareceNombre(termino) {
+  const t = String(termino || '').trim();
+  if (!t || /^https?:\/\//i.test(t)) return false;
+  const palabrasNombre = t.split(/\s+/);
+  return (
+    palabrasNombre.length >= 2 &&
+    palabrasNombre.length <= 5 &&
+    palabrasNombre.every(p => /^[\p{L}][\p{L}'’.-]*$/u.test(p))
+  );
+}
+
+/**
  * ¿Es la página de un álbum (varios vídeos o fotos en una misma ficha)? Mandarla a JDownloader baja
  * el álbum entero: lo automático (seguir, mejorar) solo manda fichas de un vídeo. Configurable con
  * `config.recoger.patronAlbum`.
@@ -278,6 +296,7 @@ module.exports = {
   esAlbum,
   calidadDe,
   llevaNombre,
+  pareceNombre,
   coincidencia,
   tituloParecido,
   comparador,

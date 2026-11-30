@@ -847,6 +847,10 @@ export const es = {
   'buscar.ningunoNota.varios':
     'Ninguno de los {n} resultados lleva «{q}» en el título ni en la dirección. ¿Descargarlos igualmente?',
   'buscar.descargarTodo': '⬇ Descargar todo ({n})',
+  'buscar.todoSinNombre.uno':
+    'Va también 1 resultado que no lleva «{q}» en el título ni en la dirección (puede ser de otra persona). ¿Descargar todo igualmente?',
+  'buscar.todoSinNombre.varios':
+    'Van también {n} resultados que no llevan «{q}» en el título ni en la dirección (pueden ser de otras personas). ¿Descargar todo igualmente?',
   'jd.nueva.nombre': 'Nombre de la carpeta (por ejemplo, el de la persona):',
   'buscar.destino.nueva': '+ Nueva carpeta…',
   'carpeta.titulo': '¿Dónde lo guardo?',
@@ -1578,6 +1582,11 @@ export const es = {
   'fotos.mandar.uno': 'Mandar 1 álbum a {persona}',
   'fotos.mandar.varios': 'Mandar {n} álbumes a {persona}',
   'fotos.tengo': 'Ya lo tienes',
+  'fotos.sinNombre': 'Sin el nombre',
+  'fotos.sinNombreNota.uno':
+    '1 álbum no lleva «{q}» completo en el título: no va elegido; tócalo si es suyo.',
+  'fotos.sinNombreNota.varios':
+    '{n} álbumes no llevan «{q}» completo en el título: no van elegidos; toca los que sean suyos.',
   'fotos.faltan': 'Tienes {n}: faltan fotos',
   'fotos.enCamino': 'En camino',
   'fotos.nFotos.uno': '1 foto',

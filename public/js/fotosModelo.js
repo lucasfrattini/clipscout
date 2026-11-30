@@ -30,3 +30,34 @@ export function personaDe({ conectado, personas, valorSelect, textoLibre }) {
     biblioteca_id: p.biblioteca_id,
   };
 }
+
+const plano = s =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/**
+ * ¿El álbum lleva el nombre completo de la persona (o uno de sus alias)? Todas las palabras en su
+ * título o en su dirección, o el nombre escrito junto («anaperez»): el mismo criterio que Recoger.
+ * Lo que no lo lleva no se elige solo (30/11: un álbum titulado solo con parte del nombre puede ser
+ * suyo o de otra persona; eso lo decide quien mira). Pura.
+ */
+export function albumLlevaNombre(album, nombres) {
+  let ruta = '';
+  try {
+    ruta = decodeURIComponent(new URL(album?.url || '').pathname);
+  } catch {
+    ruta = '';
+  }
+  const texto = ` ${plano(`${album?.titulo || ''} ${ruta}`)} `;
+  const junto = texto.replace(/ /g, '');
+  return (nombres || []).some(n => {
+    const partes = plano(n).split(' ').filter(Boolean);
+    if (!partes.length) return false;
+    if (partes.every(p => texto.includes(` ${p} `))) return true;
+    return partes.length >= 2 && junto.includes(partes.join(''));
+  });
+}
