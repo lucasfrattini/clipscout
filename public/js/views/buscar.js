@@ -16,6 +16,7 @@ import {
   nombreDeUrl,
   tamanosPrimeros,
   tipoDeEntrada,
+  repartirPorNombre,
 } from '../buscarModelo.js';
 
 /** El «sitio» de lo encontrado en toda la web (no es una configuración guardada). */
@@ -536,6 +537,7 @@ export function createBuscarView(root) {
     const id = e.detail?.chip?.dataset.sitio;
     if (id === undefined) return;
     pestana = id === 'todos' ? 'todos' : Number(id);
+    verHasta = TANDA_FILAS;
     pintarResultados();
   });
   // Filtros activos, cada uno con su ✕ (solo si hay alguno).
@@ -644,6 +646,38 @@ export function createBuscarView(root) {
   }
   aplicarVista();
   const vacio = el('div', { className: 'buscar__vacio cs-vacio' });
+  /*
+   * S6 / G3: se pintan los primeros TANDA_FILAS resultados y los siguientes al acercarse al final
+   * (o con «Ver más»). Reabrir una búsqueda de 607 resultados pintaba una página de 54.000 px con
+   * 612 imágenes. Seleccionar «Todos», «los N primeros» y «Descargar todo» siguen contando la
+   * lista entera, no solo lo pintado.
+   */
+  const TANDA_FILAS = 60;
+  let verHasta = TANDA_FILAS;
+  const botonVerMas = el('button', {
+    className: 'cg-boton cg-boton--fantasma',
+    attrs: { type: 'button' },
+    on: { click: () => verMas() },
+  });
+  const masResultados = el('div', {
+    className: 'buscar__mas-resultados',
+    attrs: { hidden: '' },
+    children: [botonVerMas],
+  });
+  function verMas() {
+    verHasta += TANDA_FILAS;
+    pintarResultados();
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(
+      entradas => {
+        if (entradas.some(e => e.isIntersecting) && !masResultados.hidden && !root.hidden) {
+          verMas();
+        }
+      },
+      { rootMargin: '600px 0px' }
+    ).observe(masResultados);
+  }
   // «Descargar todo» y la carpeta, abajo (al alcance del pulgar), encima de la barra.
   const pieAccion = el('div', { className: 'buscar__pie-accion', attrs: { hidden: '' } });
   const zonaResultados = el('section', {
@@ -656,6 +690,7 @@ export function createBuscarView(root) {
       zonaSugeridos,
       vacio,
       rejilla,
+      masResultados,
       pieAccion,
     ],
   });
@@ -1132,11 +1167,48 @@ export function createBuscarView(root) {
     }
     pintarDestinos();
   }
+  /**
+   * S3: «Descargar todo» bajaba también lo que no lleva el nombre buscado (en una búsqueda real,
+   * 626 de 1.147). Si la mayoría no lo lleva, el botón grande solo ofrece lo que sí, y lo demás va
+   * en «⋯», confirmando.
+   */
+  const reparto = () => {
+    const todo = paraDescargarTodo(visibles(), { tengo: enBiblioteca, enviados });
+    const r =
+      tipoDeEntrada(ultimaBusqueda) === 'palabra'
+        ? repartirPorNombre(visibles(), todo)
+        : { con: todo, sin: [], dividir: false };
+    return { todo, ...r };
+  };
   const descargarTodo = el('button', {
     className: 'cg-boton cg-boton--principal buscar__descargar-todo',
     attrs: { type: 'button' },
     on: {
-      click: () => descargar(paraDescargarTodo(visibles(), { tengo: enBiblioteca, enviados })),
+      click: () => {
+        const r = reparto();
+        descargar(r.dividir ? r.con : r.todo);
+      },
+    },
+  });
+  const descargarOtros = el('button', {
+    className: 'cg-boton cg-boton--fantasma cg-boton--icono buscar__descargar-mas',
+    attrs: { type: 'button', hidden: '', 'aria-haspopup': 'dialog' },
+    children: [icono('mas')],
+    on: {
+      click: () => {
+        const r = reparto();
+        menuAcciones({
+          titulo: t('buscar.descargarMas'),
+          subtitulo: tp('buscar.sinNombre.nota', r.sin.length, { q: ultimaBusqueda }),
+          acciones: [
+            {
+              texto: tp('buscar.descargarSinNombre', r.sin.length),
+              fn: () => descargar(r.sin),
+            },
+            { texto: t('buscar.descargarTodo', { n: r.todo.length }), fn: () => descargar(r.todo) },
+          ],
+        });
+      },
     },
   });
   /*
@@ -1166,7 +1238,7 @@ export function createBuscarView(root) {
     const { abrirFotos } = await import('./fotos.js');
     abrirFotos({ q, jdConfigurado: jd.configurado() });
   }
-  pieAccion.append(destino, descargarTodo);
+  pieAccion.append(destino, descargarTodo, descargarOtros);
   jd.alCargar(() => {
     pintarDestinos();
     pintarResultados();
@@ -1516,6 +1588,7 @@ export function createBuscarView(root) {
     enviados = new Map();
     sugeridos = [];
     pestana = 'todos';
+    verHasta = TANDA_FILAS;
     enCola = null;
     parada = false;
     filas.clear();
@@ -2344,8 +2417,22 @@ export function createBuscarView(root) {
       resultados.length === 0 ||
       tipoDeEntrada(ultimaBusqueda) !== 'palabra';
     botonFotos.hidden = !hayFotos || tipoDeEntrada(ultimaBusqueda) !== 'palabra';
-    descargarTodo.textContent = t('buscar.descargarTodo', { n: paraTodo.length });
-    descargarTodo.disabled = paraTodo.length === 0;
+    const rep =
+      tipoDeEntrada(ultimaBusqueda) === 'palabra'
+        ? repartirPorNombre(lista, paraTodo)
+        : { con: paraTodo, sin: [], dividir: false };
+    descargarTodo.textContent = !rep.dividir
+      ? t('buscar.descargarTodo', { n: paraTodo.length })
+      : rep.con.length
+        ? tp('buscar.descargarConNombre', rep.con.length)
+        : t('buscar.ningunoConNombre');
+    descargarTodo.title = rep.dividir
+      ? tp('buscar.sinNombre.nota', rep.sin.length, { q: ultimaBusqueda })
+      : '';
+    descargarTodo.disabled = (rep.dividir ? rep.con.length : paraTodo.length) === 0;
+    descargarOtros.hidden = !rep.dividir;
+    descargarOtros.setAttribute('aria-label', t('buscar.descargarMas'));
+    descargarOtros.title = t('buscar.descargarMas');
 
     const e = pestana === 'todos' ? null : estado.get(pestana);
     const pintar = pasada.pintar;
@@ -2376,8 +2463,11 @@ export function createBuscarView(root) {
 
     reconciliar(
       rejilla,
-      pintar.map(r => filaDe(r, pasada))
+      pintar.slice(0, verHasta).map(r => filaDe(r, pasada))
     );
+    const quedanPorPintar = pintar.length - Math.min(verHasta, pintar.length);
+    masResultados.hidden = quedanPorPintar <= 0;
+    if (quedanPorPintar > 0) botonVerMas.textContent = t('buscar.verMas', { n: quedanPorPintar });
     pintarCasillas();
   }
 

@@ -164,3 +164,26 @@ export function calcularLista(resultados, e) {
 
 /** «Los N primeros» de la selección: los tamaños que tiene sentido ofrecer para `total`. */
 export const tamanosPrimeros = total => [5, 10, 20, 50].filter(n => n < total);
+
+/**
+ * ¿Lleva lo buscado? La misma regla que «Recoger» en el servidor (lib/recoger.js `llevaNombre`):
+ * sin relevancia (un enlace pegado) se da por bueno; si no, todas las palabras (80 o más).
+ */
+export const llevaElNombre = r => !Number.isFinite(r?.relevancia) || r.relevancia >= 80;
+
+/**
+ * S3: reparte lo de «Descargar todo» (`enlaces`, ya sin lo que tengo ni lo enviado) entre lo que
+ * lleva el nombre y lo que no. `dividir` es true cuando la MAYORÍA no lo lleva: entonces el botón
+ * grande solo ofrece lo que lo lleva y lo demás va aparte (y se confirma). Pura.
+ */
+export function repartirPorNombre(lista, enlaces) {
+  const lleva = new Map();
+  for (const r of lista) {
+    const k = enlaceDe(r);
+    lleva.set(k, Boolean(lleva.get(k)) || llevaElNombre(r));
+  }
+  const con = [];
+  const sin = [];
+  for (const e of enlaces) (lleva.get(e) === false ? sin : con).push(e);
+  return { con, sin, dividir: sin.length > con.length };
+}

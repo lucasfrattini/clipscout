@@ -201,7 +201,8 @@ a.cs-app:hover {
   margin: 0 0 8px;
   color: var(--cg-tenue);
   font-size: 0.85rem;
-  overflow-wrap: anywhere;
+  /* palabras enteras («Preguntar / cada vez»), no «Pregunt / ar cad…» */
+  overflow-wrap: break-word;
 }
 .cs-menu-accion {
   display: flex;
@@ -699,7 +700,14 @@ html.cg-con-barra:not(.cg-seleccionando):has(
 }
 .buscar__descargar-todo {
   flex: 1.3 1 0;
-  white-space: nowrap;
+  min-width: 0;
+  /* S11: en el teléfono el texto («Descargar 22 con el nombre») va en dos líneas, nunca cortado */
+  white-space: normal;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.buscar__descargar-mas {
+  flex: none;
 }
 .buscar__progreso {
   border: 0;
@@ -1036,7 +1044,8 @@ cg-chips.actividad__pestanas {
   line-clamp: 2;
   overflow: hidden;
   font-size: 0.85rem;
-  overflow-wrap: anywhere;
+  /* palabras enteras («Preguntar / cada vez»), no «Pregunt / ar cad…» */
+  overflow-wrap: break-word;
 }
 
 /* ── «Recoger» (CS-N1): botón del pie y su hoja ────────────────────── */
@@ -1532,4 +1541,38 @@ html:not(.cg-seleccionando) .buscar__casilla {
 .buscar__previa-estado {
   color: var(--cg-tenue, inherit);
   text-align: center;
+}
+
+/* S6: «Ver más» al final de los resultados (se cargan solos al acercarse). */
+.buscar__mas-resultados {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+}
+.buscar__mas-resultados[hidden] {
+  display: none;
+}
+/* S11: en el teléfono, los contadores («24 ya los tienes», «3 ya enviados») bajan a su propia
+   línea en vez de quedar en «24 ya los t…»; el estado y los botones, arriba. */
+@media (max-width: 600px) {
+  .buscar__estado {
+    flex-wrap: wrap;
+  }
+  .buscar__estado > .buscar__contador {
+    order: 2;
+    flex: 0 1 auto;
+  }
+  .buscar__estado > .buscar__contador:not([hidden]) {
+    line-height: 36px;
+    min-height: 44px;
+  }
+}
+/* S11: el pie («Descargar en» y el botón grande) sin palabras partidas a 390 px. */
+@media (max-width: 420px) {
+  .buscar__destino > .cg-icono {
+    display: none;
+  }
+  .buscar__destino {
+    padding: 4px 10px;
+  }
 }
