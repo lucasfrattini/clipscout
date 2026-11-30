@@ -527,7 +527,9 @@ export function createAjustesView(raiz) {
         autostart.checked = d.autostart !== false;
         bibliotecaGuardada = d.biblioteca ?? null;
         if (bibliotecaGuardada !== null) biblioteca.value = String(bibliotecaGuardada);
-        if (d.url) ajustes.probarJd(d.url).then(mostrar, () => {});
+        // Al abrir no se llama al gestor (era un POST en cada visita): la última prueba, si es
+        // reciente; si no, «Probar» lo dice.
+        if (d.url && d.ultimaPrueba) mostrar(d.ultimaPrueba);
       })
       .catch(() => {});
     const boton = (clave, tipo, onClick) =>

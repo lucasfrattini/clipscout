@@ -58,7 +58,20 @@ async function llamar(base, ruta, parametros = []) {
 }
 
 /** Comprueba la URL. Nunca lanza: {ok, version, carpeta} o {ok: false, error}. */
+/** La última prueba (para enseñarla al abrir Ajustes → Descargas sin volver a llamar al gestor). */
+let ultimaPrueba = null; // { url, ok, version, carpeta, error, cuando }
+const pruebaReciente = url =>
+  ultimaPrueba && ultimaPrueba.url === url && Date.now() - ultimaPrueba.cuando < 10 * 60 * 1000
+    ? ultimaPrueba
+    : null;
+
 async function probar(url) {
+  const r = await probarSinApuntar(url);
+  ultimaPrueba = { url: String(url || ''), ...r, cuando: Date.now() };
+  return r;
+}
+
+async function probarSinApuntar(url) {
   let base;
   try {
     base = crew.normalizarUrl(url);
@@ -528,6 +541,7 @@ async function guardarAjusteCalidad({ api, interfaceName, storage, clave, valor 
 }
 
 module.exports = {
+  pruebaReciente,
   tienePlugin,
   ajustesCalidad,
   guardarAjusteCalidad,

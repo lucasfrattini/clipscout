@@ -467,7 +467,11 @@ router.put(
 
 router.get(
   '/ajustes/jdownloader',
-  manejar(() => jd.ajustes())
+  // La última prueba (si es de hace poco): así la pantalla no llama al gestor solo por abrirse.
+  manejar(async () => {
+    const a = await jd.ajustes();
+    return { ...a, ultimaPrueba: a.url ? jd.pruebaReciente(a.url) : null };
+  })
 );
 
 router.put(
