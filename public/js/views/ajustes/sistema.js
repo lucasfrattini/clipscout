@@ -284,7 +284,8 @@ export function tarjetaCopiaSuite({ recargar }) {
   const resultado = el('p', { className: 'ajustes-resultado', attrs: { 'aria-live': 'polite' } });
   const fichero = el('input', {
     className: 'visually-hidden',
-    attrs: { type: 'file', accept: '.zip,application/zip', tabindex: '-1' },
+    // Lo abre «Restaurar desde un fichero…»: fuera del foco y de los lectores (el botón es el control).
+    attrs: { type: 'file', accept: '.zip,application/zip', tabindex: '-1', 'aria-hidden': 'true' },
   });
   fichero.addEventListener('change', async () => {
     const elegido = fichero.files?.[0];
@@ -513,7 +514,11 @@ function listaSalientes(salientes) {
 
 export function tarjetaAcercaDe({ general, alCambiarVersiones }) {
   const enlace = (href, clave) =>
-    el('a', { attrs: { href, target: '_blank', rel: 'noopener' }, text: t(clave) });
+    el('a', {
+      className: 'cs-enlace-tactil',
+      attrs: { href, target: '_blank', rel: 'noopener' },
+      text: t(clave),
+    });
   const version = bloqueVersion({});
   const interruptor = el('input', { attrs: { type: 'checkbox', role: 'switch' } });
   const comprobarAhora = boton(t('aj.version.comprobar'), async () => {

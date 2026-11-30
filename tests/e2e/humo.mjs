@@ -428,10 +428,25 @@ try {
   // Lo enviado sale de la lista (con su contador) y de «Descargar todo».
   await pagina.locator('.buscar__contador', { hasText: '2 ya enviados' }).waitFor();
   const visiblesTras = await pagina.locator('.buscar__tarjeta').count();
+  // S3 de la estabilización: los títulos del sitio falso no llevan «playa», así que el botón
+  // grande no ofrece descargarlo todo; «Descargar todo (N)» está en su «⋯».
   const todo = await pagina.locator('.buscar__descargar-todo').textContent();
-  if (!todo.includes(`(${visiblesTras})`)) {
-    throw new Error(`«Descargar todo» no cuadra con lo visible: ${todo} / ${visiblesTras}`);
+  if (!/Ninguno lleva el nombre/.test(todo)) {
+    throw new Error(`«Descargar todo» ofrece lo que no lleva el nombre: ${todo}`);
   }
+  await pagina.locator('.buscar__descargar-mas').click();
+  const opciones = await pagina.locator('cg-hoja[abierta] .cs-menu-accion').allTextContents();
+  if (!opciones.some(o => o.includes(`Descargar todo (${visiblesTras})`))) {
+    throw new Error(
+      `«Descargar todo» no cuadra con lo visible: ${opciones.join(' | ')} / ${visiblesTras}`
+    );
+  }
+  await pagina.keyboard.press('Escape');
+  await pagina
+    .locator('cg-hoja[abierta]')
+    .waitFor({ state: 'detached' })
+    .catch(() => {});
+  await esperar(400);
   if (await pagina.locator('cg-barra-accion[abierta]').count()) {
     throw new Error('la barra de selección sigue abierta tras enviar');
   }

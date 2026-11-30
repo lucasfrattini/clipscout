@@ -1560,13 +1560,39 @@ html:not(.cg-seleccionando) .buscar__casilla {
   .buscar__estado {
     flex-wrap: wrap;
   }
+  /* Enteros: si no caben todos en una línea, los botones (Recoger, vista) bajan a la segunda; si
+     caben, una sola línea como siempre. */
+  .buscar__estado > .buscar__estado-texto,
   .buscar__estado > .buscar__contador {
-    order: 2;
-    flex: 0 1 auto;
+    flex: 0 0 auto;
+  }
+  .buscar__estado {
+    gap: 0 2px;
   }
   .buscar__estado > .buscar__contador:not([hidden]) {
-    line-height: 36px;
-    min-height: 44px;
+    padding: 0 3px;
+  }
+  .buscar__estado > .buscar__estado-texto {
+    padding-right: 3px;
+  }
+  .buscar__estado {
+    font-size: 0.85rem;
+  }
+  .buscar__estado > .buscar__recoger,
+  .buscar__estado > .buscar__fotos {
+    padding: 0 8px;
+    font-size: 0.85rem;
+  }
+  /* 36 px de dibujo y 44 de zona de toque */
+  .buscar__estado > .buscar__vista {
+    position: relative;
+    width: 36px;
+    min-width: 36px;
+  }
+  .buscar__estado > .buscar__vista::after {
+    content: '';
+    position: absolute;
+    inset: 0 -4px;
   }
 }
 /* S11: el pie («Descargar en» y el botón grande) sin palabras partidas a 390 px. */
@@ -1667,4 +1693,11 @@ select.input {
 }
 .range-pill__input {
   min-height: 36px;
+}
+
+/* Enlaces sueltos de Acerca de: zona de toque de 44 px. */
+.cs-enlace-tactil {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
