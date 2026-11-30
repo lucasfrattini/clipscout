@@ -36,25 +36,40 @@ function calidadDe(item) {
   return 0;
 }
 
-/** ¿Lleva el nombre? Todas sus palabras (sin tildes ni mayúsculas) en el título o la ruta. */
+/**
+ * ¿Lleva el nombre? Sin tildes ni mayúsculas, en el título o la ruta. Con un nombre de varias
+ * palabras tienen que ir SEGUIDAS («Ana Pérez», «AnaPerez», «ana-perez»; también con el apellido
+ * delante, «Pérez, Ana»): sueltas por el título no valen, porque «Vanessa Sky y Breezy Bri» llevaba
+ * «Sky» y «Bri» y contaba como «Sky Bri» (30/11). Con una palabra, basta con que esté.
+ */
 function llevaNombre(item, nombre) {
   const r = relevancia(item, nombre);
-  // relevancia: 70 por todas las palabras + 10 (sueltas) o + 30 (seguidas); menos de 80 = falta alguna.
-  if (r.relevancia === null || r.relevancia >= 80) return true;
-  // 2.34.1: el nombre escrito todo junto («AnaPerez», «#anaperez», «ana_perez» ya lo separa
-  // normalizar) también lo lleva.
+  if (r.relevancia === null) return true;
   const partes = normalizar(nombre)
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
-  if (partes.length < 2) return false;
+  // relevancia: 70 por todas las palabras + 10 (sueltas) o + 30 (seguidas).
+  if (partes.length < 2) return r.relevancia >= 80;
+  if (r.frase) return true;
   let ruta = '';
   try {
     ruta = decodeURIComponent(new URL(item?.sourceUrl || item?.url || '').pathname);
   } catch {
     ruta = '';
   }
-  const junto = normalizar(`${item?.title || ''} ${ruta}`).replace(/[^a-z0-9]+/g, '');
-  return junto.includes(partes.join(''));
+  const texto = normalizar(`${item?.title || ''} ${ruta}`);
+  const conEspacios = ` ${texto
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .join(' ')} `;
+  const junto = texto.replace(/[^a-z0-9]+/g, '');
+  // El apellido delante («Pérez, Ana María» / «Pérez Ana»), seguido del resto.
+  const alReves = [partes[partes.length - 1], ...partes.slice(0, -1)];
+  return (
+    junto.includes(partes.join('')) ||
+    conEspacios.includes(` ${alReves.join(' ')} `) ||
+    junto.includes(alReves.join(''))
+  );
 }
 
 /**
