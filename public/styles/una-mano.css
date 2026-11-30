@@ -1237,6 +1237,16 @@ cg-chips.actividad__pestanas {
   object-fit: cover;
   background: var(--c-border);
 }
+.fotos__portada--vacia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-muted);
+}
+.fotos__portada--vacia .cg-icono {
+  width: 32px;
+  height: 32px;
+}
 .fotos__texto {
   display: flex;
   flex-direction: column;

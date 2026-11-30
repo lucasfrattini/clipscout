@@ -11,6 +11,7 @@ import { fase7 } from '../api.js';
 import { el, toast } from '../dom.js';
 import { t, tp } from '../i18n/index.js';
 import { abrirHoja } from '../hojas.js';
+import { personaDe } from '../fotosModelo.js';
 
 const normal = s =>
   String(s || '')
@@ -19,6 +20,14 @@ const normal = s =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
+
+/** Portada que no hay o no carga: un hueco con el icono de imagen (nunca un recuadro vacío). */
+const portadaVacia = () =>
+  el('span', {
+    className: 'fotos__portada fotos__portada--vacia',
+    attrs: { 'aria-hidden': 'true' },
+    children: window.cgIcono ? [window.cgIcono('imagen')] : [],
+  });
 
 const miniatura = (url, firma) =>
   url ? `/api/thumbnail?url=${encodeURIComponent(url)}&s=${firma || ''}` : '';
@@ -69,21 +78,13 @@ export function abrirFotos(c) {
     pie: [campoPersona, mandar],
   });
 
-  const personaElegida = () => {
-    if (!conectado || personas.length === 0) {
-      const nombre = textoPersona.value.trim();
-      return nombre ? { nombre } : null;
-    }
-    const p = personas[Number(selPersona.value)];
-    return p
-      ? {
-          nombre: p.nombre,
-          carpeta: p.carpeta || `People/${p.nombre}`,
-          carpeta_fotos: p.carpeta_fotos,
-          biblioteca_id: p.biblioteca_id,
-        }
-      : null;
-  };
+  const personaElegida = () =>
+    personaDe({
+      conectado,
+      personas,
+      valorSelect: selPersona.value,
+      textoLibre: textoPersona.value,
+    });
 
   function pintarBoton() {
     const p = personaElegida();
@@ -131,9 +132,9 @@ export function abrirFotos(c) {
                 referrerpolicy: 'no-referrer',
               },
               // Portada que no carga: hueco gris en vez del icono de imagen rota.
-              on: { error: e => e.target.replaceWith(el('span', { className: 'fotos__portada' })) },
+              on: { error: e => e.target.replaceWith(portadaVacia()) },
             })
-          : el('span', { className: 'fotos__portada' }),
+          : portadaVacia(),
         el('span', {
           className: 'fotos__texto',
           children: [
