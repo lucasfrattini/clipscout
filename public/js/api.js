@@ -118,6 +118,21 @@ export function mensajeError(cuerpo, status) {
   return cuerpo?.detail || cuerpo?.error || t('api.errorHttp', { status });
 }
 
+/**
+ * El texto de un error para enseñarlo en pantalla. Los del servidor (ApiError) y los que la propia
+ * interfaz lanza con su frase, tal cual; un fallo de programación (TypeError, «Cannot read
+ * properties…») nunca llega crudo al usuario: frase clara y el detalle a la consola.
+ */
+const INTERNOS = new Set(['TypeError', 'ReferenceError', 'RangeError', 'SyntaxError']);
+export function textoError(error) {
+  if (error instanceof ApiError) return error.message;
+  if (!error?.message || INTERNOS.has(error.name)) {
+    console.warn('[clipscout]', error);
+    return t('api.inesperado');
+  }
+  return error.message;
+}
+
 async function request(path, options = {}) {
   let response;
   try {
@@ -139,7 +154,9 @@ async function request(path, options = {}) {
     // `error.name === 'AbortError'`. Envolverlo en un ApiError genérico lo
     // haría indistinguible de una caída real de la conexión.
     if (error.name === 'AbortError') throw error;
-    throw new ApiError(t('api.sinConexion', { mensaje: error.message }), 'NETWORK', 0);
+    // El mensaje del navegador («Failed to fetch») va a la consola, no a la pantalla.
+    console.warn('[clipscout] sin conexión', error);
+    throw new ApiError(t('api.sinConexion'), 'NETWORK', 0);
   }
 
   let payload = null;

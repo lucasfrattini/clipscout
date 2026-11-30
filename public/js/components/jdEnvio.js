@@ -1,4 +1,4 @@
-import { ajustes, fase7 } from '../api.js';
+import { ajustes, fase7, textoError } from '../api.js';
 import { el, toast } from '../dom.js';
 import { t, texto, atributo } from '../i18n/index.js';
 import { carpetaDialog } from './dialog.js';
@@ -79,7 +79,7 @@ export function createJdEnvio({ visibles, origen = () => '' }) {
       // Quien llama sabe así que salió (Buscar lo apunta como «ya enviado»).
       return r;
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
       return null;
     }
   }

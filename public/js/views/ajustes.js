@@ -5,7 +5,7 @@
  * Todo se construye con `el()`: nada de innerHTML (regla del proyecto).
  */
 
-import { ajustes } from '../api.js';
+import { ajustes, textoError } from '../api.js';
 import { confirmDialog } from '../components/dialog.js';
 import { el, toast } from '../dom.js';
 import { alCambiarIdioma, cambiarIdioma, idiomaActual, IDIOMAS, t } from '../i18n/index.js';
@@ -34,7 +34,7 @@ export function createAjustesView(raiz) {
       general = await ajustes.general();
       estadoAcceso = await (await fetch('/api/auth/estado')).json();
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
       return;
     }
     pintar();
@@ -198,7 +198,7 @@ export function createAjustesView(raiz) {
             toast(t('aj.guardado'));
             cargar();
           } catch (error) {
-            toast(error.message, 'error', 6000);
+            toast(textoError(error), 'error', 6000);
           }
         },
       },
@@ -255,7 +255,7 @@ export function createAjustesView(raiz) {
         // Con contraseña aparece «Salir» en la cabecera (y sin ella se va): se recarga entera.
         location.reload();
       } catch (error) {
-        toast(error.message, 'error', 6000);
+        toast(textoError(error), 'error', 6000);
       }
     };
     const form = el('form', {
@@ -322,7 +322,7 @@ export function createAjustesView(raiz) {
       try {
         ({ sesiones } = await ajustes.sesiones());
       } catch (error) {
-        toast(error.message, 'error', 6000);
+        toast(textoError(error), 'error', 6000);
         return;
       }
       if (sesiones.length === 0) {
@@ -359,7 +359,7 @@ export function createAjustesView(raiz) {
                           await ajustes.cerrarSesion(s.id);
                           toast(t('aj.ses.cerrada'));
                         } catch (error) {
-                          toast(error.message, 'error', 6000);
+                          toast(textoError(error), 'error', 6000);
                         }
                         cargarSesiones();
                       },
@@ -399,7 +399,7 @@ export function createAjustesView(raiz) {
                         const r = await ajustes.cerrarDemas();
                         toast(t('aj.ses.cerradas', { n: r.cerradas }));
                       } catch (error) {
-                        toast(error.message, 'error', 6000);
+                        toast(textoError(error), 'error', 6000);
                       }
                       cargarSesiones();
                     },
@@ -548,7 +548,7 @@ export function createAjustesView(raiz) {
               try {
                 mostrar(await ajustes.probarJd(url.value));
               } catch (error) {
-                mostrar({ ok: false, error: error.message });
+                mostrar({ ok: false, error: textoError(error) });
               }
             }),
             boton('aj.guardar', ''),
@@ -570,7 +570,7 @@ export function createAjustesView(raiz) {
             if (url.value.trim()) mostrar(await ajustes.probarJd(url.value));
             else resultado.textContent = '';
           } catch (error) {
-            mostrar({ ok: false, error: error.message });
+            mostrar({ ok: false, error: textoError(error) });
           }
         },
       },
@@ -745,7 +745,7 @@ export function createAjustesView(raiz) {
         pintarEstado(r);
       } catch (error) {
         salida.textContent = '';
-        toast(error.message, 'error', 6000);
+        toast(textoError(error), 'error', 6000);
       } finally {
         probar.disabled = false;
       }
@@ -757,7 +757,7 @@ export function createAjustesView(raiz) {
         salida.textContent = '';
         toast(t('aj.proxy.guardado'), 'success');
       } catch (error) {
-        toast(error.message, 'error', 6000);
+        toast(textoError(error), 'error', 6000);
       } finally {
         guardarP.disabled = false;
       }
@@ -882,7 +882,7 @@ export function createAjustesView(raiz) {
                       })
                     );
                   } catch (error) {
-                    mostrar({ ok: false, error: error.message });
+                    mostrar({ ok: false, error: textoError(error) });
                   }
                 },
               },
@@ -912,7 +912,7 @@ export function createAjustesView(raiz) {
             sinProxy.value = d.sinProxy.join('\n');
             toast(t('aj.guardado'));
           } catch (error) {
-            mostrar({ ok: false, error: error.message });
+            mostrar({ ok: false, error: textoError(error) });
           }
         },
       },
@@ -1000,7 +1000,7 @@ export function createAjustesView(raiz) {
             sinAvances.checked = d.sinAvances;
             toast(t('aj.filtros.guardado'));
           } catch (error) {
-            toast(error.message, 'error', 6000);
+            toast(textoError(error), 'error', 6000);
           }
         },
       },

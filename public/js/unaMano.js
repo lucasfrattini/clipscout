@@ -152,3 +152,25 @@ export function cuentaPaquete(p) {
   if (fichas > 0) return { clave: 'aj.paq.cuenta.fichas', plural: true, n: fichas, params: {} };
   return null;
 }
+
+/**
+ * S4: qué decir en «Recoger» de lo que ya está en clipkeeper, sin contradecir a la lista (que
+ * decía «47 ya los tienes» mientras Recoger decía «No tienes nada de…»: clipkeeper no tenía a esa
+ * persona como ficha, pero sí vídeos con su nombre). Devuelve { clave, params }. Pura.
+ */
+export function textoTengoRecoger(p, enLista = 0) {
+  const ck = p?.clipkeeper || {};
+  const nombre = p?.nombre || '';
+  const persona = (ck.personas || [])[0];
+  const tengo = (p?.descartes?.tengo || 0) + (p?.descartes?.papelera || 0);
+  if (!ck.conectado) return { clave: 'recoger.sinClipkeeper', params: {} };
+  if (persona) {
+    return { clave: 'recoger.tienes', params: { n: persona.videos, nombre: persona.nombre } };
+  }
+  if (!ck.disponible) return { clave: 'recoger.clipkeeperAntiguo', params: {} };
+  if (ck.total > 0) return { clave: 'recoger.tienesConNombre', params: { n: ck.total, nombre } };
+  if (tengo > 0) return { clave: 'recoger.tienesAlgunos', params: { n: tengo } };
+  // La lista ya marcó algunos como «ya lo tienes» (por título): no se dice «nada».
+  if (enLista > 0) return { clave: 'recoger.tienesSinFicha', params: { n: enLista, nombre } };
+  return { clave: 'recoger.tienesNada', params: { nombre } };
+}

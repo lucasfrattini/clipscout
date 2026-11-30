@@ -43,7 +43,9 @@ export const en = {
   'salud.error': 'Could not reach the server. Falling back to the default limits.',
 
   /* ── Network errors ────────────────────────────────────────────── */
-  'api.sinConexion': 'Could not reach the server: {mensaje}',
+  'api.sinConexion': 'Could not reach the server. Check the connection and try again.',
+  'api.inesperado':
+    'Something went wrong showing this. Try again; if it keeps happening, see Settings → System → Diagnostics.',
   'api.errorHttp': 'Error {status}',
   'api.sseCaida': 'Lost the connection to the server during the search.',
 
@@ -1411,6 +1413,12 @@ export const en = {
   'recoger.actualizar': 'Refresh the proposal',
   'recoger.sinClipkeeper': 'clipkeeper is not connected: what you already have cannot be left out.',
   'recoger.tienes': 'You already have {n} of {nombre} in clipkeeper: they are not sent again.',
+  'recoger.tienesConNombre':
+    'clipkeeper has {n} videos naming {nombre} (no person page): they will not be sent again.',
+  'recoger.tienesAlgunos': '{n} of these are already in clipkeeper: they will not be sent again.',
+  'recoger.tienesSinFicha':
+    '{nombre} has no person page in clipkeeper; in the list, you already have {n} (by title).',
+  'recoger.errorRaro': 'Could not prepare the proposal. Try again.',
   'recoger.tienesNada': 'You have nothing of {nombre} in clipkeeper.',
   'recoger.clipkeeperAntiguo': 'clipkeeper is old: each video is checked one by one.',
   'recoger.listos.uno': '1 video to send:',

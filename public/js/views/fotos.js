@@ -7,7 +7,7 @@
  * Es una hoja, como «Recoger»: no cambia nada de la lista de vídeos. clipscout nunca descarga: los
  * enlaces directos de las fotos van al gestor de descargas.
  */
-import { fase7 } from '../api.js';
+import { fase7, textoError } from '../api.js';
 import { el, toast } from '../dom.js';
 import { t, tp } from '../i18n/index.js';
 import { abrirHoja } from '../hojas.js';
@@ -203,7 +203,7 @@ export function abrirFotos(c) {
       for (const a of albumes) if (!a.tengo?.estado) elegidos.add(a.url);
       pintar();
     } catch (error) {
-      estado.textContent = error.message;
+      estado.textContent = textoError(error);
     }
   }
 
@@ -242,7 +242,7 @@ export function abrirFotos(c) {
       estado.textContent = '';
       pintar();
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     } finally {
       enviando = false;
       pintarBoton();

@@ -27,7 +27,7 @@ async function iniciar() {
   ]);
   const { t, traducirDocumento } = i18n;
   const { el } = dom;
-  const { ajustes, getProfiles } = api;
+  const { ajustes, getProfiles, textoError } = api;
   tema.aplicarTema(tema.temaGuardado());
   traducirDocumento();
   document.documentElement.lang = i18n.idiomaActual();
@@ -181,7 +181,7 @@ async function iniciar() {
                   ? t('aj.jd.responde', { version: r.version, carpeta: r.carpeta })
                   : r.error;
               } catch (e) {
-                resultado.textContent = e.message;
+                resultado.textContent = textoError(e);
               }
             },
           },
@@ -286,7 +286,7 @@ async function iniciar() {
                   detalle.hidden = true;
                   interruptor.disabled = true;
                 } catch (e) {
-                  estadoApp.textContent = e.message;
+                  estadoApp.textContent = textoError(e);
                 }
               },
             },
@@ -366,7 +366,7 @@ async function iniciar() {
                   nota.textContent = t('asis.movil.red.reiniciar');
                 } catch (e) {
                   interruptor.checked = !interruptor.checked;
-                  nota.textContent = e.message;
+                  nota.textContent = textoError(e);
                 } finally {
                   interruptor.disabled = false;
                 }
@@ -428,7 +428,7 @@ async function iniciar() {
     try {
       if (await paso.siguiente()) await mostrar(Math.min(actual + 1, PASOS.length - 1));
     } catch (e) {
-      error.textContent = e.message;
+      error.textContent = textoError(e);
     } finally {
       botonSiguiente.disabled = false;
     }

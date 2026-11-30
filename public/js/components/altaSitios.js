@@ -1,6 +1,6 @@
 import { el, clear } from '../dom.js';
 import { t, tp, texto } from '../i18n/index.js';
-import { autoSitio, guardarSitios, reconfigurarSitios } from '../api.js';
+import { autoSitio, guardarSitios, reconfigurarSitios, textoError } from '../api.js';
 import { abrirDialogo } from './dialog.js';
 
 /**
@@ -142,7 +142,7 @@ export function altaSitiosDialog({ dominios = [], termino = '', reconfigurar = f
             r = await autoSitio(dominio, q, { signal: controlador.signal });
           } catch (error) {
             if (error.name === 'AbortError') return;
-            r = { ok: false, error: error.message };
+            r = { ok: false, error: textoError(error) };
           }
           const fase = r.yaGuardado && !reconfigurar ? 'ya' : r.ok ? 'ok' : 'mal';
           filas.set(dominio, { fase, r });
@@ -165,7 +165,7 @@ export function altaSitiosDialog({ dominios = [], termino = '', reconfigurar = f
             salir(r.guardados);
           }
         } catch (error) {
-          ayuda.textContent = error.message;
+          ayuda.textContent = textoError(error);
           botonGuardar.disabled = false;
         }
       }

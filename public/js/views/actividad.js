@@ -4,7 +4,7 @@
  * Búsqueda. Tres pestañas (#/actividad/busquedas, /descargas, /programadas); los datos y las
  * rutas de la API son los mismos de siempre.
  */
-import { ajustes, fase7 } from '../api.js';
+import { ajustes, fase7, textoError } from '../api.js';
 import { el, toast } from '../dom.js';
 import { t, tp, alCambiarIdioma, idiomaActual } from '../i18n/index.js';
 import { crearCabecera } from '../cabecera.js';
@@ -242,7 +242,7 @@ export function createActividadView(raiz) {
     try {
       datos = await ajustes.paquetesJd(revisar);
     } catch (error) {
-      avisoDescargas.textContent = error.message;
+      avisoDescargas.textContent = textoError(error);
       return;
     }
     avisoDescargas.textContent = datos.error ? t('aj.paq.sinJd', { error: datos.error }) : '';
@@ -307,7 +307,7 @@ export function createActividadView(raiz) {
         toast(tp('aj.paq.reintentado', r.sustituidas || 0));
         cargarPaquetes();
       } catch (error) {
-        toast(error.message, 'error', 6000);
+        toast(textoError(error), 'error', 6000);
       }
     };
     const acciones = [
@@ -352,9 +352,7 @@ export function createActividadView(raiz) {
     const peor = ['error', 'incompleto', 'bajando', 'cola', 'enviado', 'terminado'].find(e =>
       porEstado.has(e)
     );
-    const resumenEstados = [...porEstado]
-      .map(([e, n]) => tp(`aj.paq.n.${e}`, n))
-      .join(', ');
+    const resumenEstados = [...porEstado].map(([e, n]) => tp(`aj.paq.n.${e}`, n)).join(', ');
     const li = fila({
       estado: estadoFila(peor),
       titulo: g.items[0].nombre,
@@ -442,7 +440,7 @@ export function createActividadView(raiz) {
       toast(t('aj.paq.vaciado'));
       cargarPaquetes(true);
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     }
   }
 
@@ -459,7 +457,7 @@ export function createActividadView(raiz) {
     try {
       programadas = await ajustes.programadas();
     } catch (error) {
-      listaProgramadas.replaceChildren(el('li', { className: 'cs-nota', text: error.message }));
+      listaProgramadas.replaceChildren(el('li', { className: 'cs-nota', text: textoError(error) }));
       return;
     }
     cuentas.programadas = programadas.programadas.filter(p => p.activa).length;
@@ -538,7 +536,7 @@ export function createActividadView(raiz) {
     try {
       await fase7.dejarDeSeguir(p.id);
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     }
     cargarProgramadas();
   }
@@ -595,7 +593,7 @@ export function createActividadView(raiz) {
             hoja?.cerrar();
             cargarProgramadas();
           } catch (error) {
-            toast(error.message, 'error', 6000);
+            toast(textoError(error), 'error', 6000);
           }
         },
       },
@@ -687,7 +685,7 @@ export function createActividadView(raiz) {
       toast(t('aj.prog.lanzada'));
       cargarProgramadas();
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     }
   }
   async function quitarProgramada(p) {
@@ -834,7 +832,7 @@ export function createActividadView(raiz) {
         hoja.cerrar();
         cargarProgramadas();
       } catch (error) {
-        toast(error.message, 'error', 6000);
+        toast(textoError(error), 'error', 6000);
       }
     });
     setTimeout(() => termino.focus(), 300);

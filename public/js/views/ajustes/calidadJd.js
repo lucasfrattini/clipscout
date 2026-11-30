@@ -3,7 +3,7 @@
  * para los sitios guardados (solo los que deciden QUÉ se baja: calidad preferida, solo la mejor,
  * formatos). Se leen de JDownloader cada vez y se cambian allí mismo: clipscout no guarda nada.
  */
-import { ajustes } from '../../api.js';
+import { ajustes, textoError } from '../../api.js';
 import { el, toast } from '../../dom.js';
 import { t } from '../../i18n/index.js';
 import { abrirHoja } from '../../hojas.js';
@@ -25,7 +25,7 @@ function control(ajuste) {
       ajuste.valor = valor;
       toast(t('aj.guardado'));
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
       return false;
     }
     return true;
@@ -74,7 +74,7 @@ export async function abrirCalidadJd() {
   try {
     datos = await ajustes.calidadJd();
   } catch (error) {
-    cuerpo.replaceChildren(el('p', { className: 'ajustes-error', text: error.message }));
+    cuerpo.replaceChildren(el('p', { className: 'ajustes-error', text: textoError(error) }));
     return;
   }
   if (!datos.sitios.length) {

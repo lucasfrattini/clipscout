@@ -1,5 +1,5 @@
 import { el, setChildren, clear, alertBox, show, toast, enfocarAlAbrir } from '../dom.js';
-import { openScrapeStream, detectConfig, pauseScrape } from '../api.js';
+import { openScrapeStream, detectConfig, pauseScrape, textoError } from '../api.js';
 import { createProgressPanel } from '../components/progress.js';
 import { createResultList } from '../components/resultList.js';
 import { createProfileBar, configFromUrl } from '../components/profiles.js';
@@ -1399,7 +1399,7 @@ export function createExplorerView(container, { limits }) {
       mostrarPropuesta(resultado);
       toast(t('propuesta.lista'));
     } catch (error) {
-      showError('propuesta.fallo', null, undefined, error.message);
+      showError('propuesta.fallo', null, undefined, textoError(error));
     } finally {
       detectButton.disabled = false;
       detectando = false;

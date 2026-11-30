@@ -3,7 +3,7 @@
  * (editar, volver a configurar, borrar). Sale de ajustes.js (CS-22); no depende de su estado.
  */
 
-import { ajustes, fase7, getProfiles, saveProfiles } from '../../api.js';
+import { ajustes, fase7, getProfiles, saveProfiles, textoError } from '../../api.js';
 import { altaSitiosDialog } from '../../components/altaSitios.js';
 import { el, toast } from '../../dom.js';
 import { t, tp, idiomaActual } from '../../i18n/index.js';
@@ -29,7 +29,7 @@ export function tarjetaSitios() {
     try {
       datos = await ajustes.sitios();
     } catch (error) {
-      lista.replaceChildren(el('li', { className: 'ajustes-error', text: error.message }));
+      lista.replaceChildren(el('li', { className: 'ajustes-error', text: textoError(error) }));
       return;
     }
     if (!datos.sitios.length) {
@@ -81,7 +81,7 @@ export function tarjetaSitios() {
         );
       } catch (error) {
         interruptor.checked = !interruptor.checked;
-        toast(error.message, 'error', 6000);
+        toast(textoError(error), 'error', 6000);
       }
     });
     const mas = el('button', {
@@ -120,7 +120,7 @@ export function tarjetaSitios() {
                     s.jdDirecto = !s.jdDirecto;
                     toast(t('aj.guardado'));
                   } catch (error) {
-                    toast(error.message, 'error', 6000);
+                    toast(textoError(error), 'error', 6000);
                   }
                 },
               },
@@ -135,7 +135,7 @@ export function tarjetaSitios() {
                     s.fichaComoFichero = !s.fichaComoFichero;
                     toast(t('aj.guardado'));
                   } catch (error) {
-                    toast(error.message, 'error', 6000);
+                    toast(textoError(error), 'error', 6000);
                   }
                 },
               },
@@ -148,7 +148,7 @@ export function tarjetaSitios() {
                     toast(t('aj.guardado'));
                     cargarSitios();
                   } catch (error) {
-                    toast(error.message, 'error', 6000);
+                    toast(textoError(error), 'error', 6000);
                   }
                 },
               },
@@ -267,7 +267,7 @@ export function tarjetaSitios() {
             toast(t('aj.guardado'));
             hoja?.cerrar();
           } catch (error) {
-            toast(error.message, 'error', 6000);
+            toast(textoError(error), 'error', 6000);
           }
         },
       },
@@ -314,7 +314,7 @@ export function tarjetaSitios() {
             toast(t('aj.guardado'));
             hoja?.cerrar();
           } catch (error) {
-            toast(error.message, 'error', 6000);
+            toast(textoError(error), 'error', 6000);
           }
         },
       },
@@ -361,7 +361,7 @@ export function tarjetaSitios() {
       toast(t('aj.sitios.borrado', { nombre: s.nombre }));
       cargarSitios();
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     }
   }
 
@@ -400,7 +400,7 @@ export function tarjetaSitios() {
       }
       cargarSitios();
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     }
   }
   const entradaFichero = el('input', {

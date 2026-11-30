@@ -1,5 +1,5 @@
 import { cargarMiniatura } from '../miniaturas.js';
-import { ajustes, fase7 } from '../api.js';
+import { ajustes, fase7, textoError } from '../api.js';
 import { el, clear, toast, enfocarAlAbrir, copyToClipboard } from '../dom.js';
 import { t, tp, texto, atributo, alCambiarIdioma, idiomaActual } from '../i18n/index.js';
 import { createJdEnvio } from '../components/jdEnvio.js';
@@ -1155,6 +1155,8 @@ export function createBuscarView(root) {
       elegirCarpeta: () => jd.elegirCarpeta(),
       enviar: (links, opciones) => descargarCon(links, opciones),
       jdConfigurado: jd.configurado(),
+      // S4: lo que la lista ya marca como «ya lo tienes», para no decir «nada» en la hoja
+      enLista: enBiblioteca.size,
     });
   }
   /** FO-1…FO-5: la hoja de álbumes de lo buscado y «Mandar a una persona». */
@@ -1582,7 +1584,7 @@ export function createBuscarView(root) {
       r = await resp.json();
       if (!resp.ok) throw new Error(r.error || `HTTP ${resp.status}`);
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
       terminar();
       return;
     }
@@ -1665,7 +1667,7 @@ export function createBuscarView(root) {
       else await refrescarCola();
       return true;
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
       return false;
     }
   }
@@ -1880,7 +1882,7 @@ export function createBuscarView(root) {
       }
       pintarResultados();
     } catch (error) {
-      if (avisar) toast(error.message, 'error', 6000);
+      if (avisar) toast(textoError(error), 'error', 6000);
     }
   }
 
@@ -2169,7 +2171,7 @@ export function createBuscarView(root) {
         caja.replaceChildren(img);
       })
       .catch(error => {
-        estado.textContent = t('buscar.previa.error', { error: error.message });
+        estado.textContent = t('buscar.previa.error', { error: textoError(error) });
       });
   }
 

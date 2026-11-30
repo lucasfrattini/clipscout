@@ -43,7 +43,10 @@ export const es = {
   'salud.error': 'No se pudo contactar con el servidor. Se usan los límites por defecto.',
 
   /* ── Errores de red ────────────────────────────────────────────── */
-  'api.sinConexion': 'No se pudo contactar con el servidor: {mensaje}',
+  'api.sinConexion':
+    'No se pudo contactar con el servidor. Comprueba la conexión y vuelve a intentarlo.',
+  'api.inesperado':
+    'Algo salió mal al mostrar esto. Vuelve a intentarlo; si se repite, mira Ajustes → Sistema → Diagnóstico.',
   'api.errorHttp': 'Error {status}',
   'api.sseCaida': 'Se perdió la conexión con el servidor durante la búsqueda.',
 
@@ -1418,6 +1421,12 @@ export const es = {
   'recoger.actualizar': 'Actualizar la propuesta',
   'recoger.sinClipkeeper': 'clipkeeper no está conectado: no se puede quitar lo que ya tienes.',
   'recoger.tienes': 'Ya tienes {n} de {nombre} en clipkeeper: no se vuelven a mandar.',
+  'recoger.tienesConNombre':
+    'En clipkeeper hay {n} vídeos que nombran a {nombre} (sin ficha de persona): no se vuelven a mandar.',
+  'recoger.tienesAlgunos': '{n} de estos ya están en clipkeeper: no se vuelven a mandar.',
+  'recoger.tienesSinFicha':
+    '{nombre} no tiene ficha de persona en clipkeeper; en la lista, {n} ya los tienes (por el título).',
+  'recoger.errorRaro': 'No se pudo preparar la propuesta. Vuelve a intentarlo.',
   'recoger.tienesNada': 'No tienes nada de {nombre} en clipkeeper.',
   'recoger.clipkeeperAntiguo': 'clipkeeper es antiguo: se pregunta vídeo a vídeo si ya lo tienes.',
   'recoger.listos.uno': '1 vídeo para mandar:',

@@ -5,7 +5,7 @@
  * (SU-20), el aviso de versiones (SU-13) y «Qué sale de este equipo» (SU-22). Todo con `el()`.
  */
 
-import { ajustes, sistema } from '../../api.js';
+import { ajustes, sistema, textoError } from '../../api.js';
 import { confirmDialog } from '../../components/dialog.js';
 import { el, toast } from '../../dom.js';
 import { t, idiomaActual } from '../../i18n/index.js';
@@ -89,7 +89,7 @@ export function tarjetaRespaldos({ recargar }) {
     try {
       datos = await ajustes.respaldos();
     } catch (error) {
-      lista.replaceChildren(el('li', { className: 'ajustes-error', text: error.message }));
+      lista.replaceChildren(el('li', { className: 'ajustes-error', text: textoError(error) }));
       return;
     }
     if (!datos.copias.length) {
@@ -133,7 +133,7 @@ export function tarjetaRespaldos({ recargar }) {
                       toast(t('aj.resp.restaurado'));
                       recargar();
                     } catch (error) {
-                      toast(error.message, 'error', 6000);
+                      toast(textoError(error), 'error', 6000);
                     }
                   },
                   'cg-boton ajustes-peligro'
@@ -160,7 +160,7 @@ export function tarjetaRespaldos({ recargar }) {
               toast(t('aj.resp.hecha'));
               cargarRespaldos();
             } catch (error) {
-              toast(error.message, 'error', 6000);
+              toast(textoError(error), 'error', 6000);
             }
           }),
         ],
@@ -195,7 +195,7 @@ export function tarjetaCopiaSuite({ recargar }) {
       recargar?.({ sinPintar: true });
     } catch (error) {
       resultado.className = 'ajustes-resultado ajustes-resultado--mal';
-      resultado.textContent = error.message;
+      resultado.textContent = textoError(error);
     }
   });
   const fecha = new Date().toISOString().slice(0, 10);
@@ -246,7 +246,7 @@ export function tarjetaDiagnostico() {
       d = await sistema.diagnostico();
     } catch (error) {
       estado.className = 'ajustes-resultado ajustes-resultado--mal';
-      estado.textContent = error.message;
+      estado.textContent = textoError(error);
       return;
     }
     const bien = d.estado === 'ok';
@@ -306,7 +306,7 @@ export function tarjetaDiagnostico() {
       verRegistro.textContent = t('aj.diag.ocultarRegistro');
       registro.scrollTop = registro.scrollHeight;
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     }
   });
 
@@ -414,7 +414,7 @@ export function tarjetaAcercaDe({ general, alCambiarVersiones }) {
       version.pintar(e);
       alCambiarVersiones?.(e);
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     } finally {
       comprobarAhora.disabled = !interruptor.checked;
     }
@@ -425,7 +425,7 @@ export function tarjetaAcercaDe({ general, alCambiarVersiones }) {
       .privacidad()
       .then(r => salientes.replaceChildren(listaSalientes(r.salientes)))
       .catch(error =>
-        salientes.replaceChildren(el('p', { className: 'ajustes-error', text: error.message }))
+        salientes.replaceChildren(el('p', { className: 'ajustes-error', text: textoError(error) }))
       );
   interruptor.addEventListener('change', async () => {
     try {
@@ -434,7 +434,7 @@ export function tarjetaAcercaDe({ general, alCambiarVersiones }) {
       cargarSalientes();
     } catch (error) {
       interruptor.checked = !interruptor.checked;
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     }
   });
   sistema

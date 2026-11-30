@@ -4,7 +4,7 @@
  * `pintar` repinta la sección; `campo` es el constructor de campos de Ajustes.
  */
 
-import { ajustes, sistema } from '../../api.js';
+import { ajustes, sistema, textoError } from '../../api.js';
 import { avisarCambio } from '../../appsCrew.js';
 import { confirmDialog } from '../../components/dialog.js';
 import { el, toast } from '../../dom.js';
@@ -61,7 +61,7 @@ export function crearConexiones({ pintar, campo }) {
     try {
       conexiones = await ajustes.conexiones();
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
       return;
     }
     if (conexiones.length === 0) {
@@ -100,7 +100,7 @@ export function crearConexiones({ pintar, campo }) {
       try {
         r = await ajustes.estado(c.id);
       } catch (e) {
-        r = { ok: false, error: e.message };
+        r = { ok: false, error: textoError(e) };
       }
       pill.className = `ajustes-pill ${r.ok ? 'ajustes-pill--ok' : 'ajustes-pill--mal'}`;
       pill.textContent = r.ok
@@ -175,7 +175,7 @@ export function crearConexiones({ pintar, campo }) {
                         await ajustes.revocar(c.id);
                         toast(t('aj.con.revocada'));
                       } catch (error) {
-                        toast(error.message, 'error', 6000);
+                        toast(textoError(error), 'error', 6000);
                       }
                       pintar();
                     },
@@ -264,7 +264,7 @@ export function crearConexiones({ pintar, campo }) {
             avisarCambio();
             pintar();
           } catch (error) {
-            mostrar({ ok: false, error: error.message });
+            mostrar({ ok: false, error: textoError(error) });
           }
         },
       },
@@ -299,7 +299,7 @@ export function crearConexiones({ pintar, campo }) {
                   try {
                     mostrar(await ajustes.probar(datos()));
                   } catch (error) {
-                    mostrar({ ok: false, error: error.message });
+                    mostrar({ ok: false, error: textoError(error) });
                   }
                 },
               },

@@ -1,5 +1,5 @@
 import { el, toast, copyToClipboard } from '../dom.js';
-import { getProfiles, saveProfiles } from '../api.js';
+import { getProfiles, saveProfiles, textoError } from '../api.js';
 import { t, texto, atributo, alCambiarIdioma } from '../i18n/index.js';
 import { promptDialog, confirmDialog } from './dialog.js';
 
@@ -148,7 +148,7 @@ export function createProfileBar({ getConfig, applyConfig }) {
       profiles = result.profiles || [];
       return true;
     } catch (error) {
-      toast(t('perfiles.noGuardado', { mensaje: error.message }), 'error');
+      toast(t('perfiles.noGuardado', { mensaje: textoError(error) }), 'error');
       return false;
     }
   }
@@ -224,7 +224,7 @@ export function createProfileBar({ getConfig, applyConfig }) {
       profiles = result.profiles || [];
     } catch (error) {
       profiles = [];
-      toast(t('perfiles.noCargadas', { mensaje: error.message }), 'error');
+      toast(t('perfiles.noCargadas', { mensaje: textoError(error) }), 'error');
     }
     refreshSelect();
   }

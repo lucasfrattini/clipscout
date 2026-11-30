@@ -8,8 +8,9 @@
  * función que las programadas. clipscout nunca descarga: manda al gestor de descargas.
  */
 import { cargarMiniatura } from '../miniaturas.js';
-import { ajustes, recoger } from '../api.js';
+import { ajustes, recoger, textoError } from '../api.js';
 import { el, toast } from '../dom.js';
+import { textoTengoRecoger } from '../unaMano.js';
 import { t, tp } from '../i18n/index.js';
 import { abrirHoja } from '../hojas.js';
 
@@ -193,15 +194,8 @@ export function abrirRecoger(c) {
     botonCarpeta.textContent = nombreCarpeta();
     if (!propuesta) return;
     const p = propuesta;
-    const ck = p.clipkeeper || {};
-    const persona = (ck.personas || [])[0];
-    tengo.textContent = !ck.conectado
-      ? t('recoger.sinClipkeeper')
-      : persona
-        ? t('recoger.tienes', { n: persona.videos, nombre: persona.nombre })
-        : ck.disponible
-          ? t('recoger.tienesNada', { nombre: p.nombre })
-          : t('recoger.clipkeeperAntiguo');
+    const dicho = textoTengoRecoger(p, c.enLista || 0);
+    tengo.textContent = t(dicho.clave, dicho.params);
     estado.textContent = p.terminada
       ? tp('recoger.listos', p.propuesta.length)
       : t('recoger.sigueBuscando', { n: p.propuesta.length });
@@ -273,11 +267,13 @@ export function abrirRecoger(c) {
         minutosMinimo: c.minDuracion || 0,
       });
       if (yo !== pidiendo) return;
+      // Una respuesta sin la forma esperada no puede acabar en «Cannot read properties…».
+      if (!Array.isArray(r?.propuesta)) throw new Error(t('recoger.errorRaro'));
       propuesta = r;
       pintar();
     } catch (error) {
       if (yo !== pidiendo) return;
-      estado.textContent = error.message;
+      estado.textContent = textoError(error);
     }
   }
 
@@ -330,7 +326,7 @@ export function abrirRecoger(c) {
         });
         toast(t('recoger.programada'), 'success', 5000);
       } catch (error) {
-        toast(error.message, 'error', 6000);
+        toast(textoError(error), 'error', 6000);
       }
     }
     hoja?.cerrar();

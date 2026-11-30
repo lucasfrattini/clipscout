@@ -14,7 +14,7 @@ import {
   enfocarAlAbrir,
 } from '../dom.js';
 import { crearCabecera } from '../cabecera.js';
-import { ajustes, openVideoStream } from '../api.js';
+import { ajustes, openVideoStream, textoError } from '../api.js';
 import { createJdEnvio } from '../components/jdEnvio.js';
 import { t, tp, texto, atributo, alCambiarIdioma } from '../i18n/index.js';
 import { createRangeFilter, formatDuration, formatBytes } from '../components/rangeSlider.js';
@@ -650,7 +650,7 @@ export function createVideoView(container) {
       );
       renderResults();
     } catch (error) {
-      toast(error.message, 'error', 6000);
+      toast(textoError(error), 'error', 6000);
     } finally {
       yaLoTengoButton.disabled = false;
     }
