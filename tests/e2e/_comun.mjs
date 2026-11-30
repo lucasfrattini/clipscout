@@ -121,8 +121,8 @@ export function cerrar(srv) {
 }
 
 /**
- * Arranca clipscout (por PID, «./server.js» para que no lo confunda una limpieza que busca
- * «node server.js») con sus datos en `datos`. Devuelve { servidor, base, salida() }.
+ * Arranca clipscout (por PID, con e2e/servidor-e2e.js para que no lo confunda una limpieza que
+ * busca «node server.js») con sus datos en `datos`. Devuelve { servidor, base, salida() }.
  */
 export async function arrancar(raiz, datos, extra = {}) {
   const puerto = 21000 + Math.floor(Math.random() * 20000);
@@ -148,7 +148,7 @@ export async function arrancar(raiz, datos, extra = {}) {
     HTTP_RETRY_BASE_DELAY_MS: '0',
     ...extra,
   });
-  const servidor = spawn(process.execPath, ['./server.js'], {
+  const servidor = spawn(process.execPath, ['e2e/servidor-e2e.js'], {
     cwd: raiz,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],

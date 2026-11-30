@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Corre todos los recorridos de punta a punta de clipscout (e2e/recorridos/*.mjs y la prueba de
+# humo de tests/e2e) y devuelve 0 solo si pasaron todos. Cada fichero va en su propia ejecución de
+# Chromium de menos de 4 minutos: en este servidor un cron mata Chromium de Playwright cada 5. Si
+# un fichero muere por eso (SIGTERM, «Target page, context or browser has been closed»), se repite
+# UNA vez y se dice.
+#
+#   e2e/correr              todos
+#   e2e/correr 02 04        solo los que empiezan por esos prefijos
+#
+# Capturas de cada pantalla en e2e/salida/ultimo/<recorrido>/ (fuera de git). Variables:
+#   PLAYWRIGHT   ruta al index.mjs de Playwright (si no, el de node_modules o e2e/.pw)
+#   E2E_SALIDA   carpeta de capturas
+set -euo pipefail
+
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$RAIZ"
+INICIO=$(date +%s)
+
+# ── Playwright: el del entorno, el del proyecto o uno propio en e2e/.pw (fuera de git) ──
+if [[ -z "${PLAYWRIGHT:-}" ]]; then
+  if [[ -f node_modules/playwright/index.mjs ]]; then
+    PLAYWRIGHT="$RAIZ/node_modules/playwright/index.mjs"
+  else
+    if [[ ! -f e2e/.pw/node_modules/playwright/index.mjs ]]; then
+      echo "· Instalando Playwright 1.62.1 en e2e/.pw (una sola vez)…"
+      mkdir -p e2e/.pw
+      [[ -f e2e/.pw/package.json ]] || echo '{"private":true}' > e2e/.pw/package.json
+      timeout 180 npm i --prefix e2e/.pw --no-audit --no-fund --no-save playwright@1.62.1 >/dev/null
+    fi
+    PLAYWRIGHT="$RAIZ/e2e/.pw/node_modules/playwright/index.mjs"
+  fi
+fi
+export PLAYWRIGHT
+# Chromium de esa versión (no hace nada si ya está).
+timeout 300 node "$(dirname "$PLAYWRIGHT")/cli.js" install chromium >/dev/null 2>&1 || true
+
+SALIDA_BASE="${E2E_SALIDA:-$RAIZ/e2e/salida/ultimo}"
+export E2E_SALIDA="$SALIDA_BASE"
+mkdir -p "$SALIDA_BASE"
+LOGS="$SALIDA_BASE/registros"
+mkdir -p "$LOGS"
+
+# ── Qué correr ──
+FICHEROS=(e2e/recorridos/[0-9]*.mjs tests/e2e/humo.mjs)
+if [[ $# -gt 0 ]]; then
+  ELEGIDOS=()
+  for f in "${FICHEROS[@]}"; do
+    for p in "$@"; do
+      if [[ "$(basename "$f")" == "$p"* ]]; then ELEGIDOS+=("$f"); fi
+    done
+  done
+  FICHEROS=("${ELEGIDOS[@]}")
+fi
+
+# Un fichero: hasta 230 s (tope propio en 200 s y la limpieza). Devuelve su código de salida.
+correr_uno() {
+  local f="$1" log="$2"
+  local codigo=0
+  E2E_CAPTURAS="$SALIDA_BASE/humo" timeout -k 10 230 node "$f" >"$log" 2>&1 || codigo=$?
+  return "$codigo"
+}
+
+mkdir -p "$SALIDA_BASE/humo"
+FALLOS=()
+REINTENTOS=()
+for f in "${FICHEROS[@]}"; do
+  nombre="$(basename "$f" .mjs)"
+  log="$LOGS/$nombre.log"
+  t0=$(date +%s)
+  codigo=0
+  correr_uno "$f" "$log" || codigo=$?
+  # Muerto desde fuera (el cron de las 5: SIGTERM o el navegador cerrado): una vez más.
+  if [[ $codigo -ne 0 ]] && { [[ $codigo -eq 143 || $codigo -eq 137 ]] || grep -qE 'Target page, context or browser has been closed|recibido SIGTERM|browserType.launch' "$log"; }; then
+    echo "  ↻ $nombre murió desde fuera (código $codigo): se repite una vez"
+    REINTENTOS+=("$nombre")
+    mv "$log" "$log.1"
+    codigo=0
+    correr_uno "$f" "$log" || codigo=$?
+  fi
+  dt=$(( $(date +%s) - t0 ))
+  if [[ $codigo -eq 0 ]]; then
+    echo "✓ $nombre (${dt} s)"
+  else
+    echo "✗ $nombre (${dt} s, código $codigo) — registro: $log"
+    grep -E 'FALLA|✗|^   ' "$log" | head -25 | sed 's/^/    /'
+    FALLOS+=("$nombre")
+  fi
+done
+
+TOTAL=$(( $(date +%s) - INICIO ))
+echo
+[[ ${#REINTENTOS[@]} -gt 0 ]] && echo "Repetidos por muerte externa: ${REINTENTOS[*]}"
+echo "Capturas: $SALIDA_BASE"
+if [[ ${#FALLOS[@]} -gt 0 ]]; then
+  echo "FALLAN ${#FALLOS[@]} de ${#FICHEROS[@]}: ${FALLOS[*]} (${TOTAL} s)"
+  exit 1
+fi
+echo "PASAN los ${#FICHEROS[@]} recorridos (${TOTAL} s)"

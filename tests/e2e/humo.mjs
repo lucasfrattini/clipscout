@@ -183,8 +183,9 @@ try {
     THROTTLE_MIN_INTERVAL_MS: '0',
     HTTP_RETRY_BASE_DELAY_MS: '0',
   });
-  // «./server.js»: así no lo confunde una limpieza que busca «node server.js».
-  servidor = spawn(process.execPath, ['./server.js'], {
+  // e2e/servidor-e2e.js (el mismo server.js con otro nombre): una limpieza del servidor mata
+  // todo proceso «node server.js».
+  servidor = spawn(process.execPath, ['e2e/servidor-e2e.js'], {
     cwd: RAIZ,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],

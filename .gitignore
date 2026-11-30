@@ -40,3 +40,7 @@ empaquetado/__pycache__/
 salida/
 empaquetado/dist-linux/
 empaquetado/dist-win/
+
+# Recorridos de punta a punta: Playwright propio (si no está en node_modules) y las capturas.
+e2e/.pw/
+e2e/salida/
