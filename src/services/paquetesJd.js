@@ -260,7 +260,9 @@ async function sustituir(jdUrl, p, caidos, { forzar = false, autostart = true } 
   for (const [ficha, enlaces] of porFicha) {
     let ficheros = [];
     try {
-      ficheros = await directo.resolverDirecto(ficha);
+      // Solo lo que de verdad responde como vídeo: una página o un 403 mandados a JDownloader le
+      // abren una ventana «No se ha encontrado nada» y no bajan nada.
+      ficheros = await directo.resolverDirecto(ficha, { verificar: true });
     } catch (error) {
       logger.warn(`Fichero directo de ${ficha}: ${error.message}`);
     }
@@ -313,15 +315,24 @@ function hostSinWww(enlace) {
 
 /**
  * Fichas de un paquete de cuyo sitio JDownloader nunca enseñó ningún enlace (ni las mandamos ya
- * como fichero directo): no supo abrirlas. Pura, para poder probarla.
+ * como fichero directo): no supo abrirlas. Una ficha rescatada con su fichero directo cuenta como
+ * no vista si JDownloader nunca enseñó nada del sitio de ese fichero (lo rechazó en silencio, con
+ * su ventana «No se ha encontrado nada»). Pura, para poder probarla.
  */
 function fichasNoVistas(p) {
   const { desenvolver } = require('../lib/redireccion');
   const vistos = new Set(p.hostsVistos || []);
-  const conDirecto = new Set(Object.values(p.directos || {}));
   // Si JDownloader nunca enseñó NADA del paquete puede que lo bajara y lo quitara de la lista antes
   // de la primera revisión: entonces solo cuentan los saltos, que seguro que no supo abrir.
   const algoVisto = vistos.size > 0;
+  const conDirecto = new Set();
+  for (const [fichero, ficha] of Object.entries(p.directos || {})) {
+    // Un fichero del rescate solo deja de contar cuando ya se miró si JDownloader lo enseñó.
+    const delRescate = (p.rescateEnviado || {})[ficha];
+    const rechazado =
+      delRescate && p.rescateRevisado && algoVisto && !vistos.has(hostSinWww(fichero));
+    if (!rechazado) conDirecto.add(ficha);
+  }
   return (p.fichas || []).filter(
     f =>
       !conDirecto.has(f) &&
@@ -332,17 +343,52 @@ function fichasNoVistas(p) {
 }
 
 /**
- * Segunda oportunidad para lo que JDownloader no abrió: si la ficha era un salto con la de verdad
- * dentro, se manda esa; si no, el fichero directo (como con los caídos). Devuelve cuántas salieron.
+ * Lo que se recuerda de los rescates que no funcionaron, por sitio (`rescateFallido` en
+ * jd-paquetes.json: `{sitio: {cuando, veces}}`). Mientras dure, las fichas de ese sitio no se
+ * rescatan solas: el 30/11 un rescate de 45 fichas que no podía salir abrió 78 ventanas en
+ * JDownloader. «Reintentar» (a mano) sí lo intenta.
  */
-async function rescatar(jdUrl, p, fichas, { autostart = true } = {}) {
+function rescateVetado(memoria, host, ahora = Date.now()) {
+  const m = memoria?.[host];
+  return Boolean(m) && ahora - Date.parse(m.cuando) < config.jd.rescateOlvidoMs;
+}
+
+function anotarRescateFallido(memoria, host) {
+  if (!host) return;
+  const antes = memoria[host];
+  memoria[host] = { cuando: new Date().toISOString(), veces: (antes?.veces || 0) + 1 };
+  if (!antes) {
+    logger.warn(
+      `JDownloader: el rescate de ${host} no funciona; sus fichas no se rescatan solas en ${Math.round(
+        config.jd.rescateOlvidoMs / 86400000
+      )} días`
+    );
+  }
+}
+
+/**
+ * Segunda oportunidad para lo que JDownloader no abrió, con cuidado de no mandarle nada que no
+ * vaya a poder abrir (cada cosa así le abre una ventana «No se ha encontrado nada»):
+ * - una ficha que es un salto con la de verdad dentro: esa, si JDownloader tiene un módulo para su
+ *   sitio; si no, su fichero directo;
+ * - si no, el fichero directo, solo si responde como vídeo (`directo.esVideo`);
+ * - nunca las de un sitio cuyo rescate ya falló hace poco (salvo `forzar`, el «Reintentar»);
+ * - como mucho `config.jd.rescateMax` fichas por paquete.
+ * Devuelve cuántas salieron. `memoria`: los rescates fallidos por sitio (se actualiza en sitio).
+ */
+async function rescatar(jdUrl, p, fichas, { autostart = true, memoria = {}, forzar = false } = {}) {
   const jd = require('./jdownloader');
   const { desenvolver } = require('../lib/redireccion');
   let salieron = 0;
-  const directas = [];
-  for (const ficha of fichas) {
+  let saltadas = 0;
+  for (const ficha of fichas.slice(0, config.jd.rescateMax)) {
     const real = desenvolver(ficha);
-    if (real !== ficha) {
+    const host = hostSinWww(real);
+    if (!forzar && rescateVetado(memoria, host)) {
+      saltadas += 1;
+      continue;
+    }
+    if (real !== ficha && (await jd.tienePlugin(real))) {
       const trabajo = await jd.anadir(jdUrl, {
         links: [real],
         paquete: p.nombre,
@@ -354,13 +400,67 @@ async function rescatar(jdUrl, p, fichas, { autostart = true } = {}) {
       if (!p.fichas.includes(real)) p.fichas.push(real);
       p.rescatadas = [...(p.rescatadas || []), ficha];
       salieron += 1;
-    } else {
-      directas.push({ uuid: ficha, ficha, lista: 'ninguna' });
+      continue;
+    }
+    let ficheros = [];
+    try {
+      ficheros = await directo.resolverDirecto(real, { verificar: true });
+    } catch (error) {
+      logger.warn(`Fichero directo de ${ficha}: ${error.message}`);
+    }
+    if (!p.sustituidas.includes(ficha)) {
+      p.sustituidas.push(ficha);
+      require('./estadisticas').sumarEnlace(ficha, { fallidosJd: 1 });
+    }
+    if (ficheros.length === 0) {
+      if (!p.sinDirecto.includes(ficha)) p.sinDirecto.push(ficha);
+      anotarRescateFallido(memoria, host);
+      continue;
+    }
+    delete memoria[host];
+    const trabajo = await jd.anadir(jdUrl, {
+      links: ficheros,
+      paquete: p.nombre,
+      destino: p.destino,
+      origen: real,
+      autostart,
+    });
+    if (trabajo?.id) p.jobIds.push(trabajo.id);
+    for (const f of ficheros) p.directos[f] = ficha;
+    p.rescateEnviado = { ...(p.rescateEnviado || {}), [ficha]: ficheros.slice(0, 5) };
+    p.sinDirecto = p.sinDirecto.filter(x => x !== ficha);
+    if (autostart && trabajo?.id) {
+      jd.descargarCuandoEste(jdUrl, trabajo.id).catch(error =>
+        logger.warn(`JDownloader: no se pudo arrancar el fichero directo: ${error.message}`)
+      );
+    }
+    salieron += 1;
+  }
+  if (salieron) logger.info(`JDownloader: ${salieron} fichas rescatadas de ${p.nombre}`);
+  if (saltadas) {
+    logger.info(`JDownloader: ${saltadas} fichas de ${p.nombre} sin rescatar (su sitio ya falló)`);
+  }
+  return salieron;
+}
+
+/**
+ * Tras un rescate: los ficheros directos que JDownloader no llegó a enseñar nunca (los rechazó en
+ * silencio). Su sitio queda apuntado como «rescate fallido». Se mira cuando el paquete ya no está
+ * en JDownloader. Devuelve los sitios apuntados.
+ */
+function rescatesSinEfecto(p, memoria) {
+  const vistos = new Set(p.hostsVistos || []);
+  if (vistos.size === 0) return [];
+  const apuntados = [];
+  for (const [ficha, ficheros] of Object.entries(p.rescateEnviado || {})) {
+    if (ficheros.some(f => vistos.has(hostSinWww(f)))) continue;
+    const host = hostSinWww(require('../lib/redireccion').desenvolver(ficha));
+    if (!apuntados.includes(host)) {
+      anotarRescateFallido(memoria, host);
+      apuntados.push(host);
     }
   }
-  if (directas.length) salieron += await sustituir(jdUrl, p, directas, { forzar: true, autostart });
-  if (salieron) logger.info(`JDownloader: ${salieron} fichas rescatadas de ${p.nombre}`);
-  return salieron;
+  return apuntados;
 }
 
 /**
@@ -403,11 +503,15 @@ async function revisarUnaVez({ soloId = null, forzar = false } = {}) {
     .catch(() => []);
   const cambios = new Map();
   const escaneos = new Map(); // carpeta → respuesta de clipkeeper en esta pasada (S9)
+  const memoriaRescate = { ...(datos.rescateFallido || {}) };
   let sustituidas = 0;
   for (const p0 of objetivo) {
     const p = structuredClone(p0);
     // «Reintentar» vuelve a intentar también las fichas que JDownloader nunca llegó a ver.
-    if (forzar) p.rescatado = null;
+    if (forzar) {
+      p.rescatado = null;
+      p.rescateRevisado = null;
+    }
     // Última pasada de uno caducado: solo mirar, nada de sustituir ni rescatar (eso es «Reintentar»).
     const ultima = !forzar && caducado(p, ahora);
     if (ultima) {
@@ -490,17 +594,33 @@ async function revisarUnaVez({ soloId = null, forzar = false } = {}) {
       // cuenta que ninguno de SUS enlaces esté (r.total ya solo cuenta los suyos)
       (coinciden.length === 0 || gemelo) &&
       (enCapturador.length === 0 || gemelo) &&
-      ahora - p.creado > config.jd.desaparecidoTerminadoMs
+      ahora - p.creado > config.jd.desaparecidoTerminadoMs &&
+      // Tras mandar un rescate se le da a JDownloader el mismo margen para que lo enseñe.
+      !(
+        p.rescateEnviado &&
+        !p.rescateRevisado &&
+        ahora - p.rescatado <= config.jd.desaparecidoTerminadoMs
+      )
     ) {
       r.estado = 'terminado';
       r.desaparecido = true;
+      // Lo que se rescató y JDownloader rechazó en silencio: su sitio no se vuelve a rescatar solo
+      // (y esas fichas cuentan como no vistas, abajo).
+      if (p.rescatado && p.rescateEnviado && !p.rescateRevisado) {
+        p.rescateRevisado = ahora;
+        rescatesSinEfecto(p, memoriaRescate);
+      }
       // …salvo las fichas de las que nunca se vio nada: JDownloader no supo abrirlas. Se intenta
       // una vez salvarlas (la ficha de dentro de un salto, o el fichero directo); si no, el paquete
       // queda incompleto y se avisa, en vez de darlo por bueno en silencio.
       const noVistas = fichasNoVistas(p);
       if (noVistas.length > 0 && !p.rescatado) {
         p.rescatado = ahora;
-        const rescatadas = await rescatar(jdUrl, p, noVistas, { autostart }).catch(error => {
+        const rescatadas = await rescatar(jdUrl, p, noVistas, {
+          autostart,
+          memoria: memoriaRescate,
+          forzar,
+        }).catch(error => {
           logger.warn(`JDownloader: rescate de ${p.nombre}: ${error.message}`);
           return 0;
         });
@@ -540,6 +660,7 @@ async function revisarUnaVez({ soloId = null, forzar = false } = {}) {
     cambios.set(p.id, p);
   }
   await almacen.cambiar(d => {
+    d.rescateFallido = memoriaRescate;
     d.paquetes = (d.paquetes || []).map(p => {
       const nuevo = cambios.get(p.id);
       // jobIds/directos pudieron crecer mientras se revisaba (otro envío al mismo paquete)
@@ -600,6 +721,14 @@ function arrancar() {
       await revisar();
     } catch (error) {
       logger.warn(`JDownloader: no se pudo revisar el estado: ${error.message}`);
+      // Si es que JDownloader no responde, ya lo dice Servicios: aquí solo lo que no es eso.
+      if (!(error instanceof require('./jdownloader').ErrorJd)) {
+        require('./erroresGuardados').anotarTrabajo(
+          'descargas',
+          'No se pudo revisar el estado de las descargas.',
+          error
+        );
+      }
     } finally {
       revisando = false;
     }
@@ -695,5 +824,7 @@ module.exports = {
   caidosParaSustituir,
   faltaAviso,
   fichasNoVistas,
+  rescatesSinEfecto,
+  rescateVetado,
   almacen,
 };

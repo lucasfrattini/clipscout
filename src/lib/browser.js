@@ -226,10 +226,12 @@ class BrowserPool {
           if (this.browser === browser) this.browser = null;
         });
         logger.info('Navegador Puppeteer iniciado');
+        require('../services/servicios').anotarOk('navegador');
         return browser;
       })
       .catch(error => {
         this.launching = null;
+        require('../services/servicios').anotarFallo('navegador', error);
         throw new AppError(
           `No se pudo iniciar el navegador: ${error.message}`,
           503,

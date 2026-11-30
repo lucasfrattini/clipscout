@@ -230,14 +230,38 @@ function respuestaDiscoLleno(res) {
 const esDiscoLleno = error =>
   error?.code === 'ENOSPC' || /ENOSPC|no space left on device/i.test(String(error?.message || ''));
 
+/**
+ * Paso 4: un 5xx queda en los errores guardados (Ajustes → Diagnóstico → Errores recientes).
+ * `mensaje` es lo que se le dijo a la persona (claro); `detalle`, lo técnico. Nunca lanza.
+ */
+// Igual para todos los fallos no previstos de una ruta (así se agrupan): la referencia va al detalle.
+const MENSAJE_INTERNO = 'Fallo inesperado del servidor.';
+
+function guardar(req, mensaje, detalle = '') {
+  try {
+    const guardados = require('../services/erroresGuardados');
+    guardados.anotar({
+      origen: 'servidor',
+      donde: guardados.rutaDe(req),
+      mensaje,
+      detalle,
+    });
+  } catch {
+    // apuntar un error nunca tumba la respuesta
+  }
+}
+
 function responder(req, res, error, logger) {
   if (esDiscoLleno(error)) {
     logger?.warn(`${req.method} ${req.path} → 507: disco lleno (${error.message})`);
+    // Con el disco lleno no se escribe (erroresGuardados lo sabe), pero queda en memoria.
+    guardar(req, DISCO_LLENO, String(error?.message || ''));
     return respuestaDiscoLleno(res);
   }
   const status = Number(error?.status || error?.statusCode) || 500;
   // Un 502/503/504 con su frase es un fallo previsto (la otra app no responde): se cuenta tal cual.
   if (status !== 500) {
+    if (status > 500) guardar(req, String(error?.message || status), `${status}`);
     return res.status(status).json({
       detail: error.message,
       ...(error.codigo ? { codigo: error.codigo } : {}),
@@ -247,6 +271,7 @@ function responder(req, res, error, logger) {
   const id = nuevoId();
   apuntar('error_interno', id);
   logger?.error(`[${id}] ${req.method} ${req.path} → ${status}`, error);
+  guardar(req, MENSAJE_INTERNO, `ref. ${id}\n${String(error?.stack || error?.message || error)}`);
   return res
     .status(500)
     .json({ codigo: 'error_interno', detail: `Error interno (ref. ${id}).`, params: { id } });
@@ -264,4 +289,6 @@ module.exports = {
   responder,
   respuestaDiscoLleno,
   esDiscoLleno,
+  guardar,
+  MENSAJE_INTERNO,
 };

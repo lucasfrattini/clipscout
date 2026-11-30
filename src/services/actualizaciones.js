@@ -117,6 +117,12 @@ async function comprobar({ forzar = false } = {}) {
       nuevo.error = error.name === 'TimeoutError' ? 'tiempo' : 'sin_red';
     }
     if (nuevo.error) logger.debug(`Versiones: no se pudo consultar (${nuevo.error})`);
+    // Paso 3 (Servicios): sin red o un 404 no molestan, pero se ve desde cuándo.
+    const servicios = require('./servicios');
+    if (nuevo.error) {
+      const tecnico = { tiempo: 'Timeout', sin_red: 'fetch failed' }[nuevo.error] || nuevo.error;
+      servicios.anotarFallo('actualizaciones', tecnico);
+    } else servicios.anotarOk('actualizaciones');
     await escribirJson(fichero(), nuevo).catch(() => {});
     return estado();
   })().finally(() => {

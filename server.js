@@ -80,6 +80,10 @@ require('./src/services/actualizaciones').arrancar();
 // Búsquedas programadas: se mira cada pocos minutos si toca alguna (empieza sin ninguna).
 require('./src/services/programadas').arrancar();
 
+// Paso 3: al rato de arrancar, se prueba una vez lo configurado de lo que aún no se sabe nada
+// (Ajustes → Diagnóstico → Servicios). Abrir esa pantalla no prueba nada.
+require('./src/services/servicios').arrancar();
+
 const escuchar = () =>
   logger.info(`clipscout escuchando en http://${config.host || 'localhost'}:${config.port}`);
 const server = config.host
@@ -105,8 +109,30 @@ for (const senal of ['SIGTERM', 'SIGINT']) {
   });
 }
 
+// Paso 4: lo que se escapa sin manejar queda también en los errores guardados (Ajustes →
+// Diagnóstico → Errores recientes), que sobreviven al reinicio.
+const erroresGuardados = require('./src/services/erroresGuardados');
 process.on('unhandledRejection', reason => {
   logger.error('Promesa rechazada sin manejar', reason);
+  erroresGuardados.anotar({
+    origen: 'servidor',
+    donde: 'proceso',
+    mensaje: 'Fallo inesperado del servidor (sin manejar).',
+    detalle: String(reason?.stack || reason?.message || reason),
+  });
 });
+process.on('uncaughtException', error => {
+  logger.error('Excepción sin controlar: clipscout se cierra', error);
+  erroresGuardados.anotar({
+    origen: 'servidor',
+    donde: 'proceso',
+    mensaje: 'clipscout se cerró por un fallo inesperado.',
+    detalle: String(error?.stack || error),
+  });
+  erroresGuardados.vaciar();
+  process.exit(1);
+});
+// Lo apuntado en el último segundo, al disco antes de salir (síncrono: vale en «exit»).
+process.on('exit', () => erroresGuardados.vaciar());
 
 module.exports = { app, server };

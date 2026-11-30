@@ -335,11 +335,19 @@ async function albumWeb(q, { signal, alias = [] } = {}) {
     format: 'json',
     categories: 'images',
   });
-  const r = await fetch(`${base.replace(/\/+$/, '')}/search?${params}`, {
-    signal: conTope(signal, config.busqueda.webTimeoutMs),
-  });
-  if (!r.ok) throw new Error(`SearXNG respondió ${r.status}`);
-  const datos = await r.json();
+  const servicios = require('./servicios');
+  let datos;
+  try {
+    const r = await fetch(`${base.replace(/\/+$/, '')}/search?${params}`, {
+      signal: conTope(signal, config.busqueda.webTimeoutMs),
+    });
+    if (!r.ok) throw new Error(`SearXNG respondió ${r.status}`);
+    datos = await r.json();
+    servicios.anotarOk('searxng');
+  } catch (error) {
+    if (!signal?.aborted) servicios.anotarFallo('searxng', error);
+    throw error;
+  }
   const fotos = [];
   const vistas = new Set();
   let portada = null;

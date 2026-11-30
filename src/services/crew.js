@@ -424,12 +424,43 @@ function quitar(id) {
 
 /* ── Cliente: hablar con otra app ─────────────────────────────────────── */
 
-async function llamar(url, opciones) {
-  return fetch(url, {
-    ...opciones,
-    redirect: 'manual',
-    signal: AbortSignal.timeout(config.crew.timeoutMs),
-  });
+async function llamar(url, opciones = {}) {
+  let r;
+  try {
+    r = await fetch(url, {
+      ...opciones,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(config.crew.timeoutMs),
+    });
+  } catch (error) {
+    apuntarUso(url, opciones, error);
+    throw error;
+  }
+  // Un 5xx es la otra app rota; un 401 en /status, que la clave guardada ya no vale. El resto
+  // (404 de una versión vieja, 400 de unos datos…) es que responde.
+  const mal = r.status >= 500 || (r.status === 401 && /\/status$/.test(new URL(url).pathname));
+  apuntarUso(url, opciones, mal ? `HTTP ${r.status}` : null);
+  return r;
+}
+
+/**
+ * Paso 3: cada llamada a una app conectada deja dicho si respondió (Ajustes → Diagnóstico →
+ * Servicios). Solo cuenta si va a la dirección y con la clave de una conexión guardada: «Probar»
+ * una dirección o una clave nuevas en el formulario no cambia el estado de la que ya hay.
+ */
+function apuntarUso(url, opciones, error) {
+  datos()
+    .then(d => {
+      const clave = new Headers(opciones?.headers || {}).get('x-api-key');
+      const c = (d.conexiones || []).find(
+        x => x.url && String(url).startsWith(`${x.url}/`) && (!clave || clave === x.api_key)
+      );
+      if (!c) return;
+      const servicios = require('./servicios');
+      if (error) servicios.anotarFallo(c.app, error);
+      else servicios.anotarOk(c.app);
+    })
+    .catch(() => {});
 }
 
 /** GET /status de la otra app. Nunca lanza: devuelve {ok, ...} o {ok: false, error}. */

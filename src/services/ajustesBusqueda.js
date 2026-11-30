@@ -109,6 +109,12 @@ async function guardar(cambios = {}) {
   });
   aplicar(nuevo);
   if (cambiaProxy) cerrarNavegadorCuandoLibre();
+  // Otro SearXNG: lo apuntado del anterior ya no vale (Servicios) y se mira ya si responde.
+  if (nuevo.searxngUrl !== actual.searxngUrl) {
+    const servicios = require('./servicios');
+    servicios.olvidar('searxng');
+    if (nuevo.searxngUrl) servicios.probarEnFondo('searxng');
+  }
   return nuevo;
 }
 
@@ -149,9 +155,22 @@ async function probar(url, motores) {
   try {
     const q = new URLSearchParams({ q: 'test', format: 'json' });
     if (motores) q.set('engines', limpiarMotores(motores));
-    const r = await fetch(`${base}/search?${q}`, { signal: AbortSignal.timeout(20000) });
-    if (!r.ok) return { ok: false, error: `HTTP ${r.status}` };
+    // Paso 3: solo cuenta para Servicios si es el SearXNG guardado (no una dirección a medias).
+    const esElGuardado = base === String(config.busqueda.searxngUrl || '').replace(/\/+$/, '');
+    const servicios = require('./servicios');
+    let r;
+    try {
+      r = await fetch(`${base}/search?${q}`, { signal: AbortSignal.timeout(20000) });
+    } catch (error) {
+      if (esElGuardado) servicios.anotarFallo('searxng', error);
+      throw error;
+    }
+    if (!r.ok) {
+      if (esElGuardado) servicios.anotarFallo('searxng', `HTTP ${r.status}`);
+      return { ok: false, error: `HTTP ${r.status}` };
+    }
     const d = await r.json();
+    if (esElGuardado) servicios.anotarOk('searxng');
     return {
       ok: true,
       resultados: (d.results || []).length,

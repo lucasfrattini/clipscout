@@ -89,6 +89,11 @@ async function asegurarDiario({ forzar = false } = {}) {
     return { id, hecha: true, ficheros: copiados };
   } catch (error) {
     logger.warn(`No se pudo hacer la copia de seguridad: ${error.message}`);
+    require('./erroresGuardados').anotarTrabajo(
+      'copia diaria',
+      'No se pudo hacer la copia de seguridad diaria.',
+      error
+    );
     return { hecha: false, error: error.message };
   }
 }

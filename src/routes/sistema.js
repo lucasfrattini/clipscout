@@ -8,6 +8,9 @@ const registro = require('../lib/registro');
 const diagnostico = require('../services/diagnostico');
 const copia = require('../services/copia');
 const actualizaciones = require('../services/actualizaciones');
+const servicios = require('../services/servicios');
+const erroresGuardados = require('../services/erroresGuardados');
+const config = require('../config');
 
 /**
  * Rutas de la fase 5 (un solo producto; contratos comunes en docs/CREW.md):
@@ -75,6 +78,66 @@ router.get(
     res.send(buf);
   })
 );
+
+/* ── Paso 3: servicios de fuera ─────────────────────────────────────── */
+
+// Abrir la pantalla no prueba nada: solo dice lo apuntado. «Probar» sí (con tiempo máximo).
+router.get(
+  '/servicios',
+  adminOSesion,
+  manejar(req => servicios.listar({ idioma: errores.idiomaDe(req) }))
+);
+
+router.post(
+  '/servicios/:id/probar',
+  adminOSesion,
+  manejar(req => servicios.probar(String(req.params.id), { idioma: errores.idiomaDe(req) }))
+);
+
+/* ── Paso 4: errores guardados ─────────────────────────────────────── */
+
+const listarErrores = req =>
+  erroresGuardados.listar({ desde: req.query.desde || null, limite: req.query.limite || 100 });
+
+router.get('/errores', adminOSesion, manejar(listarErrores));
+
+router.delete(
+  '/errores',
+  adminOSesion,
+  manejar(() => erroresGuardados.borrar())
+);
+
+/**
+ * Lo que falla en la interfaz (window.onerror, promesas sin manejar y los avisos de error que ve
+ * la persona). Con tope de tamaño (el cuerpo de la app ya va a 64 KB; aquí se recorta) y de
+ * frecuencia: pasado el tope por minuto se acepta y se tira, sin decir nada (no es para nadie).
+ */
+let ventanaInterfaz = { desde: 0, n: 0 };
+router.post(
+  '/errores/interfaz',
+  manejar((req, res) => {
+    const ahora = Date.now();
+    if (ahora - ventanaInterfaz.desde > 60 * 1000) ventanaInterfaz = { desde: ahora, n: 0 };
+    ventanaInterfaz.n += 1;
+    if (ventanaInterfaz.n <= config.errores.interfazPorMinuto) {
+      const b = req.body && typeof req.body === 'object' ? req.body : {};
+      const tipo = ['error', 'promesa', 'aviso'].includes(b.tipo) ? b.tipo : 'error';
+      erroresGuardados.anotar({
+        origen: 'interfaz',
+        // Solo la pantalla (#/buscar…): nunca lo que se escribió ni la dirección entera.
+        donde: String(b.donde || '')
+          .replace(/[?&].*$/, '')
+          .slice(0, 60),
+        mensaje: erroresGuardados.sinConsulta(String(b.mensaje || '').slice(0, 300)),
+        detalle: `${tipo}: ${erroresGuardados.sinConsulta(String(b.detalle || '').slice(0, 2000))}`,
+      });
+    }
+    res.status(202).json({ ok: true });
+  })
+);
+
+/** Protocolo: lo mismo para otra app conectada (clave de conexión o de administración). */
+router.get('/crew/v1/errores', manejar(listarErrores));
 
 /* ── Copia de la suite (SU-20) ──────────────────────────────────────── */
 

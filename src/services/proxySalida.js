@@ -118,6 +118,10 @@ async function probar({ timeoutMs = config.proxySalida.timeoutMs } = {}) {
       .then(r => {
         const antes = estado.ok;
         estado = { configurado: true, comprobado: new Date().toISOString(), ...r };
+        // Paso 3: Ajustes → Diagnóstico → Servicios dice desde cuándo falla.
+        const servicios = require('./servicios');
+        if (r.ok) servicios.anotarOk('proxy');
+        else servicios.anotarFallo('proxy', `${r.codigo === 'tiempo' ? 'Timeout ' : ''}${r.error}`);
         if (antes !== r.ok && (antes !== null || !r.ok)) {
           const log = r.ok ? logger.info : logger.warn;
           log.call(
@@ -198,6 +202,8 @@ async function guardar({ url } = {}) {
     await crew.cambiar(d => {
       delete d.proxySalida;
     });
+    // Otro proxy: lo apuntado del anterior ya no dice nada (Servicios).
+    require('./servicios').olvidar('proxy');
     aplicar(ENTORNO, 'entorno');
     return leer();
   }
@@ -205,6 +211,7 @@ async function guardar({ url } = {}) {
   await crew.cambiar(d => {
     d.proxySalida = { url: limpia, fecha: new Date().toISOString() };
   });
+  require('./servicios').olvidar('proxy');
   aplicar(limpia, 'ajustes');
   return leer();
 }

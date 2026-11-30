@@ -58,11 +58,7 @@ async function listar({ q = '', fresca = false } = {}) {
   }
   const url = `${destino.url}/api/crew/v1/personas${termino ? `?q=${encodeURIComponent(termino)}` : ''}`;
   try {
-    const r = await fetch(url, {
-      headers: { 'X-Api-Key': destino.api_key },
-      redirect: 'manual',
-      signal: AbortSignal.timeout(config.crew.timeoutMs),
-    });
+    const r = await crew.llamar(url, { headers: { 'X-Api-Key': destino.api_key } });
     if (r.status !== 200) {
       // 404: un clipkeeper anterior a la fase 7. Se recuerda igual, para no preguntar en cada envío.
       if (!termino) cache = { en: Date.now(), lista: [], conectado: true };

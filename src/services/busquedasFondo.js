@@ -122,9 +122,14 @@ function programarGuardado() {
   if (congelado || relojGuardado) return;
   relojGuardado = setTimeout(() => {
     relojGuardado = null;
-    guardarAhora().catch(error =>
-      logger.warn(`No se pudieron guardar las búsquedas: ${error.message}`)
-    );
+    guardarAhora().catch(error => {
+      logger.warn(`No se pudieron guardar las búsquedas: ${error.message}`);
+      require('./erroresGuardados').anotarTrabajo(
+        'búsquedas',
+        'No se pudieron guardar las búsquedas en curso.',
+        error
+      );
+    });
   }, config.busqueda.persistirMs);
   relojGuardado.unref?.();
 }
@@ -505,6 +510,11 @@ function arrancar(b) {
     .catch(error => {
       if (b.parada) return;
       logger.warn(`Error en la búsqueda: ${error.message}`);
+      require('./erroresGuardados').anotarTrabajo(
+        'búsqueda',
+        'Una búsqueda se cortó por un error.',
+        error
+      );
       publicar(b, { type: 'error', message: error.message });
     })
     .finally(() => {

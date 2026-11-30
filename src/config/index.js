@@ -287,6 +287,14 @@ const config = {
     // «Personas en la ficha» (Ajustes → Sitios): fichas leídas a la vez al enviar y plazo de cada una
     personasFichaConcurrencia: intFromEnv('JD_PERSONAS_FICHA_CONCURRENCIA', 3),
     personasFichaPlazoMs: intFromEnv('JD_PERSONAS_FICHA_PLAZO_MS', 20000),
+    // Antes de mandar un fichero directo (rescate, caídos) se comprueba que responde como vídeo:
+    // tiempo de cada comprobación y cuántos candidatos de una ficha se prueban como mucho.
+    verificarMs: intFromEnv('JD_VERIFICAR_MS', 10000),
+    verificarMax: intFromEnv('JD_VERIFICAR_MAX', 3),
+    // Rescate de lo que JDownloader no abrió: fichas como mucho por paquete, y cuánto se recuerda
+    // que el rescate de un sitio no funcionó (mientras, sus fichas no se rescatan solas).
+    rescateMax: intFromEnv('JD_RESCATE_MAX', 20),
+    rescateOlvidoMs: intFromEnv('JD_RESCATE_OLVIDO_MS', 7 * 24 * 60 * 60 * 1000),
   },
 
   /**
@@ -647,6 +655,25 @@ const config = {
   diagnostico: {
     timeoutMs: intFromEnv('DIAGNOSTICO_TIMEOUT_MS', 8000),
     navegadorVigenciaMs: intFromEnv('DIAGNOSTICO_NAVEGADOR_VIGENCIA_MS', 5 * 60 * 1000),
+  },
+
+  // Errores guardados (paso 4): cada cuánto se escribe lo apuntado en <datos>/errores.jsonl, y
+  // cuántos errores de la interfaz se aceptan por minuto (los demás se tiran sin decir nada).
+  errores: {
+    escrituraMs: intFromEnv('ERRORES_ESCRITURA_MS', 1000),
+    interfazPorMinuto: intFromEnv('ERRORES_INTERFAZ_POR_MINUTO', 30),
+  },
+
+  // Servicios de fuera (paso 3): tiempo máximo de «Probar», y primera comprobación tras arrancar
+  // (0 = no comprobar al arrancar; así las pruebas no llaman a nada).
+  servicios: {
+    probarMs: intFromEnv('SERVICIOS_PROBAR_MS', 10000),
+    arranqueMs: intFromEnv('SERVICIOS_ARRANQUE_MS', process.env.NODE_TEST_CONTEXT ? 0 : 15000),
+    // El estado se escribe como mucho así de seguido (se usa en cada llamada al gestor, al buscador…)
+    guardarMs: intFromEnv('SERVICIOS_GUARDAR_MS', 5000),
+    // Sitios: cuántos se prueban a la vez en «Probar» y tiempo de cada uno
+    sitiosConcurrencia: intFromEnv('SERVICIOS_SITIOS_CONCURRENCIA', 4),
+    sitiosMs: intFromEnv('SERVICIOS_SITIOS_MS', 8000),
   },
 
   // Actualizaciones (SU-13): el fichero de versiones de la web. Una vez al día como mucho, sin

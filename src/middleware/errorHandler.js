@@ -28,11 +28,15 @@ function errorHandler(error, req, res, next) {
 
   if (!res.headersSent && errores.esDiscoLleno(error)) {
     logger.warn(`${req.method} ${req.path} → 507: disco lleno (${error.message})`);
+    errores.guardar(req, 'El disco de datos está lleno.', String(error?.message || ''));
     return errores.respuestaDiscoLleno(res);
   }
 
   if (res.headersSent) {
-    if (statusCode >= 500) logger.error(`${req.method} ${req.path} → ${statusCode}`, error);
+    if (statusCode >= 500) {
+      logger.error(`${req.method} ${req.path} → ${statusCode}`, error);
+      errores.guardar(req, 'La respuesta se cortó por un error.', String(error?.stack || error));
+    }
     return res.end();
   }
 
@@ -40,6 +44,11 @@ function errorHandler(error, req, res, next) {
     const id = errores.nuevoId();
     errores.apuntar('error_interno', id);
     logger.error(`[${id}] ${req.method} ${req.path} → 500`, error);
+    errores.guardar(
+      req,
+      errores.MENSAJE_INTERNO,
+      `ref. ${id}\n${String(error?.stack || error?.message || error)}`
+    );
     const body = {
       codigo: 'error_interno',
       detail: `Error interno (ref. ${id}).`,
@@ -55,6 +64,8 @@ function errorHandler(error, req, res, next) {
   // una línea sin traza. Las miniaturas que un sitio no da son tantas y tan normales que van a
   // nivel debug (antes, 106 trazas enteras en el registro).
   const linea = `${req.method} ${req.path} → ${statusCode}: ${error.message}`;
+  // Paso 4: los 5xx previstos (el gestor no responde, el navegador no arranca) también se guardan.
+  if (statusCode > 500) errores.guardar(req, error.message, `${statusCode} ${error.code || ''}`);
   if (isAppError && error.code === 'THUMBNAIL_UNAVAILABLE') logger.debug(linea);
   else if (statusCode > 500 && !isAppError) logger.error(linea, error);
   else logger.warn(linea);

@@ -29,6 +29,21 @@ async function ajustes() {
   return d.jdownloader || { url: '' };
 }
 
+/**
+ * Paso 3: cada llamada al JDownloader de Ajustes deja dicho si respondió (Ajustes → Diagnóstico →
+ * Servicios). Solo cuenta el configurado: «Probar» una dirección nueva no cambia su estado.
+ */
+function apuntarUso(base, error) {
+  ajustes()
+    .then(a => {
+      if (!a.url || a.url !== base) return;
+      const servicios = require('./servicios');
+      if (error) servicios.anotarFallo('jdownloader', error);
+      else servicios.anotarOk('jdownloader');
+    })
+    .catch(() => {});
+}
+
 async function llamar(base, ruta, parametros = []) {
   const query = parametros.map(p => encodeURIComponent(JSON.stringify(p))).join('&');
   let r;
@@ -38,6 +53,7 @@ async function llamar(base, ruta, parametros = []) {
       signal: AbortSignal.timeout(config.crew.timeoutMs),
     });
   } catch (error) {
+    apuntarUso(base, error);
     throw new ErrorJd(
       error.name === 'TimeoutError'
         ? 'JDownloader no responde (tiempo agotado). ¿La URL y el puerto son correctos?'
@@ -45,6 +61,8 @@ async function llamar(base, ruta, parametros = []) {
       502
     );
   }
+  // Responder, aunque sea con un error de un método, es que JDownloader está ahí (paso 3).
+  apuntarUso(base, null);
   let cuerpo = null;
   try {
     cuerpo = await r.json();
@@ -101,9 +119,16 @@ async function guardar({ url = '', autostart = true, biblioteca = null } = {}) {
     Number.isInteger(Number(biblioteca)) && biblioteca !== null && biblioteca !== ''
       ? Number(biblioteca)
       : null;
+  const antes = (await ajustes()).url || '';
   await crew.cambiar(d => {
     d.jdownloader = { url: limpia, autostart: autostart !== false, biblioteca: id };
   });
+  // Dirección nueva: lo apuntado de la anterior ya no vale, y se mira ya si responde.
+  if (limpia !== antes) {
+    const servicios = require('./servicios');
+    servicios.olvidar('jdownloader');
+    if (limpia) servicios.probarEnFondo('jdownloader');
+  }
   return ajustes();
 }
 
@@ -355,7 +380,8 @@ async function mandarDirectos(url, { fichas, paquete, destino, autostart, idPaqu
   for (const ficha of fichas) {
     let ficheros = [];
     try {
-      ficheros = await directo.resolverDirecto(ficha);
+      // Solo lo que responde como vídeo (si no, se manda la ficha, como siempre).
+      ficheros = await directo.resolverDirecto(ficha, { verificar: true });
     } catch (error) {
       logger.warn(`Fichero directo de ${ficha}: ${error.message}`);
     }

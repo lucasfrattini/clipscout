@@ -1,7 +1,6 @@
 'use strict';
 
 const crew = require('./crew');
-const config = require('../config');
 const logger = require('../lib/logger');
 
 /**
@@ -81,11 +80,9 @@ async function avisar({ bibliotecaId, carpeta = '', items = [] } = {}) {
   const ids = [];
   try {
     for (let i = 0; i < limpios.length; i += MAX_ITEMS) {
-      const r = await fetch(`${destino.url}/api/crew/v1/esperados`, {
+      const r = await crew.llamar(`${destino.url}/api/crew/v1/esperados`, {
         method: 'POST',
         headers: { 'X-Api-Key': destino.api_key, 'Content-Type': 'application/json' },
-        redirect: 'manual',
-        signal: AbortSignal.timeout(config.crew.timeoutMs),
         body: JSON.stringify({
           biblioteca_id: Number(bibliotecaId),
           carpeta: String(carpeta || ''),
@@ -112,13 +109,9 @@ async function consultar(estado = 'pendiente') {
   const destino = conexiones.find(c => c.app === 'clipkeeper' && c.activa);
   if (!destino) return { conectado: false, items: [] };
   try {
-    const r = await fetch(
+    const r = await crew.llamar(
       `${destino.url}/api/crew/v1/esperados?estado=${encodeURIComponent(estado)}`,
-      {
-        headers: { 'X-Api-Key': destino.api_key },
-        redirect: 'manual',
-        signal: AbortSignal.timeout(config.crew.timeoutMs),
-      }
+      { headers: { 'X-Api-Key': destino.api_key } }
     );
     if (r.status !== 200) return { conectado: true, items: [] };
     const j = await r.json().catch(() => ({}));

@@ -73,11 +73,93 @@ async function perfilDe(enlace) {
   return perfiles.find(p => hostDe(p.config?.searchUrl || '') === host) || null;
 }
 
+/* ── ¿Es de verdad un vídeo? ───────────────────────────────────────────── */
+
+// Tipos que JDownloader sabe bajar como fichero (o como lista HLS).
+const TIPO_VIDEO = /^(video\/|application\/(vnd\.apple\.mpegurl|x-mpegurl)|audio\/mpegurl)/i;
+// Tipos que no dicen qué es: entonces mandan los primeros bytes.
+const TIPO_NEUTRO = /^(application\/(octet-stream|binary)|binary\/octet-stream)?$/i;
+
+/** ¿Estos primeros bytes son de un vídeo? (MP4/MOV, WebM/MKV, MPEG-TS, FLV, AVI o lista HLS) */
+function bytesDeVideo(b) {
+  if (!b || b.length < 4) return false;
+  if (b.length >= 8 && b.toString('latin1', 4, 8) === 'ftyp') return true;
+  if (b.readUInt32BE(0) === 0x1a45dfa3) return true;
+  if (b[0] === 0x47 && (b.length < 189 || b[188] === 0x47)) return true;
+  if (b.toString('latin1', 0, 3) === 'FLV') return true;
+  if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'AVI ') return true;
+  return b.toString('latin1', 0, 7) === '#EXTM3U';
+}
+
+/**
+ * ¿Esta dirección da un vídeo? Se piden solo los primeros bytes (Range), con la ficha como
+ * Referer, como lo pediría JDownloader. Vale un 200/206 con tipo de vídeo, o sin tipo claro y con
+ * bytes de vídeo. Una página (text/html), un 403 o un 404 NO valen: mandárselo a JDownloader es
+ * lo que le abría una ventana «No se ha encontrado nada» por cada enlace (el 30/11, 78).
+ * Nunca lanza.
+ */
+async function esVideo(url, { referer = '', signal } = {}) {
+  const { peticionSegura, buildHeaders } = require('../lib/http');
+  let respuesta = null;
+  try {
+    respuesta = await peticionSegura(url, {
+      method: 'get',
+      headers: buildHeaders({
+        Range: 'bytes=0-4095',
+        Accept: '*/*',
+        'Accept-Encoding': 'identity',
+        'Sec-Fetch-Dest': 'video',
+        'Sec-Fetch-Mode': 'no-cors',
+        'Sec-Fetch-Site': 'cross-site',
+        ...(referer ? { Referer: referer } : {}),
+      }),
+      timeout: config.jd.verificarMs,
+      responseType: 'stream',
+      decompress: false,
+      validateStatus: s => s === 200 || s === 206,
+      signal,
+    });
+    const tipo = String(respuesta.headers['content-type'] || '')
+      .split(';')[0]
+      .trim();
+    if (TIPO_VIDEO.test(tipo)) return true;
+    if (!TIPO_NEUTRO.test(tipo)) return false;
+    const trozos = [];
+    let n = 0;
+    for await (const trozo of respuesta.data) {
+      trozos.push(trozo);
+      n += trozo.length;
+      if (n >= 512) break;
+    }
+    return bytesDeVideo(Buffer.concat(trozos));
+  } catch {
+    return false;
+  } finally {
+    respuesta?.data?.destroy?.();
+  }
+}
+
+/** De estos ficheros, los que de verdad dan un vídeo (se prueban los primeros, uno a uno). */
+async function soloVideos(ficheros, { referer = '', signal } = {}) {
+  const buenos = [];
+  for (const f of ficheros.slice(0, config.jd.verificarMax)) {
+    if (signal?.aborted) break;
+    if (await esVideo(f, { referer, signal })) buenos.push(f);
+  }
+  return buenos;
+}
+
 /**
  * Los ficheros de una ficha, frescos. Lista vacía si no se encuentra ninguno; nunca los dudosos
  * (relevance.js): mandar a descargar la vista previa de otro vídeo es justo lo que no se quiere.
+ * `verificar`: solo los que de verdad responden como vídeo (lo que va a JDownloader).
  */
-async function resolverDirecto(ficha, { signal } = {}) {
+async function resolverDirecto(ficha, { signal, verificar = false } = {}) {
+  const sinVerificar = await resolverSinVerificar(ficha, { signal });
+  return verificar ? soloVideos(sinVerificar, { referer: ficha, signal }) : sinVerificar;
+}
+
+async function resolverSinVerificar(ficha, { signal } = {}) {
   const guardada = cacheFichas.get(ficha);
   if (guardada && Date.now() - guardada.guardadaEn < config.jd.directoFrescoMs) {
     const ficheros = guardada.detalles.filter(d => !d.suspect).map(d => d.url);
@@ -103,5 +185,7 @@ module.exports = {
   esDirecto,
   fueraPorDefecto,
   resolverDirecto,
+  esVideo,
+  bytesDeVideo,
   perfilDe,
 };

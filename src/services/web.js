@@ -56,8 +56,12 @@ async function consultar(consulta, pagina, { signal } = {}) {
       ]),
     });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return await r.json();
+    const datos = await r.json();
+    require('./servicios').anotarOk('searxng');
+    return datos;
   } catch (error) {
+    // Parar la búsqueda a mano no dice nada del buscador.
+    if (!signal?.aborted) require('./servicios').anotarFallo('searxng', error);
     logger.warn(`Búsqueda web: SearXNG no respondió (${error.message})`);
     return null;
   }

@@ -24,8 +24,13 @@ const directo = require('../src/services/directo');
  * carpeta; y el enlace caído se desactiva (CS-10). Todo contra un JDownloader FALSO.
  */
 
-// Sitio: la ficha /v/1 tiene su vídeo; /v/2 no tiene ninguno.
+// Sitio: la ficha /v/1 tiene su vídeo; /v/2 no tiene ninguno. El vídeo responde como vídeo
+// (desde 2.36 se comprueba antes de mandarlo a JDownloader).
 const sitio = http.createServer((req, res) => {
+  if (req.url.startsWith('/m/')) {
+    res.writeHead(206, { 'Content-Type': 'video/mp4' });
+    return res.end(Buffer.alloc(64));
+  }
   res.writeHead(200, { 'Content-Type': 'text/html' });
   if (req.url === '/v/1') return res.end('<title>Playa</title><video src="/m/1.mp4"></video>');
   return res.end('<title>Nada</title>');
