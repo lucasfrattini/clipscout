@@ -418,7 +418,11 @@ function aceptarAviso() {
       resolver();
     });
     document.body.append(fondo);
-    casilla.focus();
+    // S15: enfocar la casilla desplazaba la hoja hasta ella en el teléfono y el título no se veía.
+    // Foco sin desplazar, y la hoja arriba del todo.
+    casilla.focus({ preventScroll: true });
+    fondo.scrollTop = 0;
+    fondo.querySelector('.cc-guia').scrollTop = 0;
   });
 }
 

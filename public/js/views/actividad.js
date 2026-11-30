@@ -299,7 +299,6 @@ export function createActividadView(raiz) {
       p.escaneado ? t('aj.paq.escaneado') : null,
       // S2: un error del que ya no se sabe nada, dicho; si se sabe, la lista va debajo.
       p.estado === 'error' && !fallanLista.length ? t('aj.paq.sinDetalle') : null,
-      faltanLista.length ? t('aj.paq.faltaron') : fallanLista.length ? t('aj.paq.fallan') : null,
     ].filter(Boolean);
     const puedeReintentar = p.estado === 'error' || p.estado === 'incompleto' || c?.fallidos;
     const reintentar = async () => {
@@ -354,7 +353,7 @@ export function createActividadView(raiz) {
       porEstado.has(e)
     );
     const resumenEstados = [...porEstado]
-      .map(([e, n]) => `${n} ${t(`aj.paq.estado.${e}`)}`)
+      .map(([e, n]) => tp(`aj.paq.n.${e}`, n))
       .join(', ');
     const li = fila({
       estado: estadoFila(peor),
@@ -492,7 +491,7 @@ export function createActividadView(raiz) {
       estado: p.activa ? (programadas.enCurso === p.id ? 'curso' : 'hecho') : 'pausa',
       titulo: p.persona || p.termino,
       detalle: [
-        t('aj.prog.cada.n', { n: p.cadaDias }),
+        tp('aj.prog.cadaDias', p.cadaDias),
         tp('seg.limite', p.n || 0),
         t('seg.proxima', { fecha: proxima }),
         p.alias?.length ? t('seg.alias', { lista: p.alias.join(', ') }) : null,
@@ -645,7 +644,7 @@ export function createActividadView(raiz) {
           titulo: p.termino,
           detalle: [
             p.carpeta || t('aj.prog.sinCarpeta'),
-            t('aj.prog.cada.n', { n: p.cadaDias }),
+            tp('aj.prog.cadaDias', p.cadaDias),
             p.minutosMinimo ? t('aj.prog.masDe', { n: p.minutosMinimo }) : null,
             p.activa ? null : t('act.prog.pausada'),
           ]
@@ -732,7 +731,7 @@ export function createActividadView(raiz) {
     const cada = el('select', {
       className: 'input',
       children: [1, 3, 7, 14, 30].map(n =>
-        el('option', { attrs: { value: n }, text: t('aj.prog.cada.n', { n }) })
+        el('option', { attrs: { value: n }, text: tp('aj.prog.cadaDias', Number(n)) })
       ),
     });
     cada.value = String(v.cadaDias || 7);
@@ -873,7 +872,7 @@ export function createActividadView(raiz) {
     const b = el('button', {
       className: 'cg-boton cg-boton--icono cg-boton--fantasma',
       attrs: { type: 'button', 'aria-label': etiqueta, title: etiqueta },
-      text: '⋯',
+      children: [window.cgIcono ? window.cgIcono('mas') : document.createTextNode('⋯')],
       on: { click: fn },
     });
     return b;
