@@ -145,6 +145,7 @@ function apagar({ motivo = 'apagar', esperaMaxMs = 60000, forzarMs = 70000 } = {
       );
     }
     clearTimeout(forzar);
+    logger.vaciarFreno?.();
     logger.info('Apagado terminado');
     salir(0);
     return { salido: true };

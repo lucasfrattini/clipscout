@@ -629,6 +629,11 @@ const config = {
     fichero: process.env.LOG_FILE !== '0',
     maxBytes: intFromEnv('LOG_FILE_MAX_BYTES', 5 * 1024 * 1024),
     ficheros: intFromEnv('LOG_FILE_COUNT', 3),
+    // G1: freno. Un mismo mensaje (con números, direcciones y nombres «…» igualados) se escribe
+    // como mucho `frenoLibres` veces por ventana; el resto se cuenta y sale en una línea
+    // («(repetido 523 veces más en 60 s)»). Así una ráfaga no llena el registro ni lo rota.
+    frenoLibres: intFromEnv('LOG_FRENO_LIBRES', 5),
+    frenoVentanaMs: intFromEnv('LOG_FRENO_VENTANA_MS', 60 * 1000),
   },
 
   // Diagnóstico (SU-11): tiempos máximos de cada comprobación y cuánto vale la del navegador.

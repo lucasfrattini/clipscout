@@ -46,8 +46,13 @@ function errorHandler(error, req, res, next) {
     return res.status(500).json(body);
   }
 
-  if (statusCode > 500) logger.error(`${req.method} ${req.path} → ${statusCode}`, error);
-  else logger.warn(`${req.method} ${req.path} → ${statusCode}: ${error.message}`);
+  // S14: un AppError es un fallo previsto (el sitio no da la miniatura, el gestor no responde):
+  // una línea sin traza. Las miniaturas que un sitio no da son tantas y tan normales que van a
+  // nivel debug (antes, 106 trazas enteras en el registro).
+  const linea = `${req.method} ${req.path} → ${statusCode}: ${error.message}`;
+  if (isAppError && error.code === 'THUMBNAIL_UNAVAILABLE') logger.debug(linea);
+  else if (statusCode > 500 && !isAppError) logger.error(linea, error);
+  else logger.warn(linea);
 
   const body = isAppError
     ? error.toJSON()

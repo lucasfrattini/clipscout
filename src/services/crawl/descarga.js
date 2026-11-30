@@ -23,7 +23,8 @@ async function renderPageOrFallback(url, { signal, scroll = true }) {
     return await renderPage(url, { signal, scroll });
   } catch (error) {
     if (signal?.aborted) throw error;
-    logger.warn(`Navegador falló en ${url}, se reintenta por HTTP`, error.message);
+    // S14: es un reintento, no un fallo (si HTTP también falla, eso sí se avisa).
+    logger.debug(`Navegador falló en ${url}, se reintenta por HTTP`, error.message);
     return fetchHtmlWithRetry(url, { signal, timeout: config.http.fileScanTimeoutMs });
   }
 }

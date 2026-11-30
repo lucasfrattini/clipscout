@@ -367,7 +367,17 @@ module.exports = function crear({ extractFilesFromHtml, isUrlSafe }) {
           // log y sin el análisis, una racha de 429 quedaba solo como una lista
           // de `failures` sin motivo, que es lo que hacía imposible distinguir
           // "me están cerrando la puerta" de "esas fichas no tenían nada".
-          logger.warn(`No se pudo procesar la ficha ${url}`, error.message);
+          // S14: parar la búsqueda corta las fichas en vuelo («Búsqueda parada», 738 líneas en
+          // el registro real) y una ficha que apunta a la red local se descarta por seguridad: ni
+          // una ni otra es un fallo que haya que mirar.
+          const ruido =
+            signal?.aborted ||
+            /parada|cancelada|aborted|canceled/i.test(error.message || '') ||
+            /direcci[oó]n privada/i.test(error.message || '');
+          (ruido ? logger.debug : logger.warn)(
+            `No se pudo procesar la ficha ${url}`,
+            error.message
+          );
           anotarBloqueo(analizarError(error));
           failures.push({ url, error: error.message });
         } finally {

@@ -248,9 +248,13 @@ test('C: una comprobación que no contesta no cuelga el diagnóstico', async t =
 
 test('C: registro con rotación (5 MB × 3) y últimas líneas', async t => {
   const antes = config.logging.maxBytes;
+  const libres = config.logging.frenoLibres;
   config.logging.maxBytes = 2000;
+  // Esta prueba mira la rotación: sin el freno de repeticiones (G1), que igualaría las 120 líneas.
+  config.logging.frenoLibres = Infinity;
   t.after(() => {
     config.logging.maxBytes = antes;
+    config.logging.frenoLibres = libres;
   });
   for (let i = 0; i < 120; i++) logger.info(`línea de prueba ${i} ${'x'.repeat(40)}`);
   const carpeta = path.dirname(registro.ruta());
