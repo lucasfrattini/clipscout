@@ -546,6 +546,25 @@ router.post(
   })
 );
 
+/**
+ * Descartar envíos que acabaron mal (con error o incompletos): salen de la lista. `{ids}` o, sin
+ * ids, todos. En JDownloader no se toca nada.
+ */
+router.post(
+  '/ajustes/jdownloader/paquetes/descartar',
+  manejar(async req => {
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids.slice(0, 1000).map(String) : null;
+    if (ids && !ids.length) throw new crew.ErrorCrew('No hay nada que descartar.', 400);
+    return paquetesJd.descartar(ids);
+  })
+);
+
+/** Deshacer el último descarte. */
+router.post(
+  '/ajustes/jdownloader/paquetes/deshacer-descarte',
+  manejar(() => paquetesJd.deshacerDescarte())
+);
+
 router.post(
   '/ajustes/jdownloader/vaciar-capturador',
   manejar(() => jd.vaciarCapturador())

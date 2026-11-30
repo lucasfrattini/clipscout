@@ -435,6 +435,13 @@ export const ajustes = {
   guardarFiltros: datos =>
     request('/ajustes/filtros', { method: 'PUT', body: JSON.stringify(datos) }),
   paquetesJd: revisar => request(`/ajustes/jdownloader/paquetes${revisar ? '?revisar=1' : ''}`),
+  descartarPaquetes: ids =>
+    request('/ajustes/jdownloader/paquetes/descartar', {
+      method: 'POST',
+      body: JSON.stringify(ids ? { ids } : {}),
+    }),
+  deshacerDescarte: () =>
+    request('/ajustes/jdownloader/paquetes/deshacer-descarte', { method: 'POST' }),
   reintentarPaquete: id =>
     request(`/ajustes/jdownloader/paquetes/${encodeURIComponent(id)}/reintentar`, {
       method: 'POST',

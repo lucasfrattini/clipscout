@@ -1,5 +1,12 @@
 # Cambios
 
+## 2.35.3
+
+- Actividad → Descargas: los envíos que acabaron mal (con error o incompletos) se pueden **descartar**:
+  uno a uno desde su «⋯» o deslizándolo a la izquierda, o todos con «Descartar los N que fallaron»
+  (arriba de la lista). Salen de la lista con «Deshacer»; en JDownloader no se toca nada, y sus fichas
+  dejan de contar como «ya enviadas» en Buscar.
+
 ## 2.35.2
 
 - JDownloader: las revisiones de los paquetes van de una en una. Dos a la vez (la vigilancia y abrir

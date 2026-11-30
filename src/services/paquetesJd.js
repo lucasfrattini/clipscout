@@ -616,6 +616,47 @@ async function listar() {
   return (await almacen.leer()).paquetes || [];
 }
 
+/** Se pueden descartar los que acabaron mal: con error o incompletos. Lo demás aún sirve. */
+const DESCARTABLES = new Set(['error', 'incompleto']);
+
+/**
+ * Descartar envíos que acabaron mal: salen de la lista de Actividad → Descargas (y sus fichas
+ * dejan de contar como «ya enviadas» en Buscar). En JDownloader no se toca nada. `ids`: esos; sin
+ * `ids`, todos los descartables. Lo descartado se guarda para poder deshacerlo (solo lo último).
+ */
+async function descartar(ids = null) {
+  return almacen.cambiar(d => {
+    const lista = d.paquetes || [];
+    const quiero = ids ? new Set(ids.map(String)) : null;
+    const fuera = lista.filter(p => DESCARTABLES.has(p.estado) && (!quiero || quiero.has(p.id)));
+    if (quiero && fuera.length < quiero.size) {
+      const noSe = [...quiero].filter(id => !fuera.some(p => p.id === id));
+      const existen = noSe.filter(id => lista.some(p => p.id === id));
+      if (existen.length) {
+        const error = new Error('Solo se pueden descartar los envíos con error o incompletos.');
+        error.status = 409;
+        throw error;
+      }
+    }
+    const salen = new Set(fuera.map(p => p.id));
+    d.paquetes = lista.filter(p => !salen.has(p.id));
+    d.descartados = fuera;
+    return { descartados: fuera.length };
+  });
+}
+
+/** Vuelve a la lista lo último descartado (el «Deshacer» del aviso). */
+async function deshacerDescarte() {
+  return almacen.cambiar(d => {
+    const vuelven = (d.descartados || []).filter(p => !(d.paquetes || []).some(x => x.id === p.id));
+    d.paquetes = [...(d.paquetes || []), ...vuelven].sort(
+      (a, b) => (b.creado || 0) - (a.creado || 0)
+    );
+    d.descartados = [];
+    return { restaurados: vuelven.length };
+  });
+}
+
 /**
  * Memoria de lo ya enviado (CS-N7): de estas fichas, cuáles van en algún paquete y cuándo se
  * mandaron por última vez. Pura, para poder probarla. Una ficha con o sin «/» final es la misma.
@@ -636,6 +677,8 @@ function enviadosDe(paquetes, enlaces) {
 }
 
 module.exports = {
+  descartar,
+  deshacerDescarte,
   quitar,
   arrancarDescargas,
   registrar,

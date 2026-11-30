@@ -1072,6 +1072,12 @@ export const es = {
   'aj.paq.escaneoError.fuera_de_biblioteca':
     'la carpeta queda fuera de la biblioteca de clipkeeper',
   'aj.paq.escaneado': 'avisado a clipkeeper',
+  'aj.paq.descartar': 'Descartar',
+  'aj.paq.descartarDetalle': 'Sale de la lista; en JDownloader no se toca nada',
+  'aj.paq.descartarTodos.uno': 'Descartar el que falló',
+  'aj.paq.descartarTodos.varios': 'Descartar los {n} que fallaron',
+  'aj.paq.descartados.uno': '1 envío descartado',
+  'aj.paq.descartados.varios': '{n} envíos descartados',
   'aj.paq.reintentar': 'Reintentar fallidos',
   'aj.paq.reintentado.uno': '1 ficha mandada otra vez como fichero directo',
   'aj.paq.reintentado.varios': '{n} fichas mandadas otra vez como fichero directo',

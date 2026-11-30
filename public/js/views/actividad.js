@@ -249,6 +249,42 @@ export function createActividadView(raiz) {
       }),
     ],
   });
+  // «Descartar los N con error»: solo se ve si hay alguno.
+  const DESCARTABLES = new Set(['error', 'incompleto']);
+  const botonDescartarTodos = el('button', {
+    className: 'cg-boton cg-boton--fantasma',
+    attrs: { type: 'button', hidden: '' },
+    on: { click: () => descartarPaquetes(null) },
+  });
+  // Arriba de la lista: con cientos de envíos, abajo quedaba tras todos los «Ver más».
+  const arribaDescargas = el('div', {
+    className: 'cs-fila-botones',
+    children: [botonDescartarTodos],
+  });
+  /** Descarta esos envíos (o, con `null`, todos los que acabaron mal), con «Deshacer». */
+  async function descartarPaquetes(ids) {
+    try {
+      const r = await ajustes.descartarPaquetes(ids);
+      const texto = tp('aj.paq.descartados', r.descartados || 0);
+      if (window.cgAviso) {
+        window.cgAviso(texto, {
+          deshacer: async () => {
+            try {
+              await ajustes.deshacerDescarte();
+              cargarPaquetes();
+            } catch (error) {
+              toast(textoError(error), 'error', 6000);
+            }
+          },
+        });
+      } else {
+        toast(texto);
+      }
+      cargarPaquetes();
+    } catch (error) {
+      toast(textoError(error), 'error', 6000);
+    }
+  }
   let paquetes = [];
   async function cargarPaquetes(revisar = false) {
     let datos;
@@ -330,6 +366,8 @@ export function createActividadView(raiz) {
         toast(textoError(error), 'error', 6000);
       }
     };
+    const puedeDescartar = DESCARTABLES.has(p.estado);
+    const descartarEste = () => descartarPaquetes([p.id]);
     const acciones = [
       el('button', {
         className: 'cg-boton cg-boton--fantasma cg-boton--icono',
@@ -346,6 +384,13 @@ export function createActividadView(raiz) {
               subtitulo: mas.join(' · '),
               acciones: [
                 puedeReintentar ? { texto: t('aj.paq.reintentar'), fn: reintentar } : null,
+                puedeDescartar
+                  ? {
+                      texto: t('aj.paq.descartar'),
+                      detalle: t('aj.paq.descartarDetalle'),
+                      fn: descartarEste,
+                    }
+                  : null,
                 ...accionesFichas(faltanLista.length ? faltanLista : fallanLista),
               ],
             }),
@@ -358,9 +403,13 @@ export function createActividadView(raiz) {
       detalle: detalle.join(' · '),
       acciones,
     });
-    // §4.2 de la auditoría: en táctil, deslizar a la derecha reintenta lo que falló.
-    if (puedeReintentar && window.cgDeslizar) {
-      window.cgDeslizar(li, { der: { texto: t('aj.paq.reintentar'), fn: reintentar } });
+    // §4.2 de la auditoría: en táctil, deslizar a la derecha reintenta lo que falló y a la
+    // izquierda lo descarta.
+    if ((puedeReintentar || puedeDescartar) && window.cgDeslizar) {
+      window.cgDeslizar(li, {
+        der: puedeReintentar ? { texto: t('aj.paq.reintentar'), fn: reintentar } : null,
+        izq: puedeDescartar ? { texto: t('aj.paq.descartar'), fn: descartarEste } : null,
+      });
     }
     return li;
   }
@@ -413,6 +462,10 @@ export function createActividadView(raiz) {
     });
   }
   function pintarPaquetes() {
+    const malos = paquetes.filter(p => DESCARTABLES.has(p.estado)).length;
+    botonDescartarTodos.hidden = malos === 0;
+    arribaDescargas.hidden = malos === 0;
+    botonDescartarTodos.textContent = tp('aj.paq.descartarTodos', malos);
     if (!paquetes.length) {
       listaPaquetes.replaceChildren(vacio(t('aj.paq.vacio')));
       return;
@@ -1055,7 +1108,7 @@ export function createActividadView(raiz) {
       cargarCola();
     } else if (id === 'descargas') {
       // Primero lo enviado; las acciones (actualizar, vaciar) y el aviso del gestor, debajo.
-      panel.replaceChildren(listaPaquetes, avisoDescargas, barraDescargas);
+      panel.replaceChildren(arribaDescargas, listaPaquetes, avisoDescargas, barraDescargas);
       pintarPaquetes();
       cargarPaquetes(true);
     } else if (id === 'avisos') {
