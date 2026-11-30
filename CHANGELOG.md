@@ -1,5 +1,15 @@
 # Cambios
 
+## 2.34.1
+
+- «Descargar todo» reparte con el mismo criterio que «Recoger» (nombre y alias de la persona,
+  sobre la búsqueda entera, que el servidor da en `POST /api/recoger/con-nombre`), y el nombre
+  escrito todo junto («AnaPerez») también cuenta, en los dos. Si ninguno lleva lo buscado, el botón
+  grande sigue siendo «Descargar todo (N)» y avisa antes de mandar (en la 2.34.0 se quedaba
+  desactivado con «Ninguno lleva el nombre»).
+- Actividad → Programadas: «Lo último» dice cuántos vídeos nuevos y los dos primeros títulos, y
+  cada línea ocupa como mucho dos (antes volcaba decenas de títulos).
+
 ## 2.34.0
 
 Estabilización: todo lo de clipscout del recorrido del 2026-11-30.

@@ -516,8 +516,9 @@ export function createActividadView(raiz) {
       ]
         .filter(Boolean)
         .join(' · '),
+      // 2.34.1: «N vídeos nuevos: los dos primeros» (antes volcaba los títulos en 10 líneas).
       detalle2: ultimos.length
-        ? t('seg.ultimos', { lista: ultimos.slice(0, 3).join(' · ') })
+        ? tp('seg.ultimosN', ultimos.length, { lista: ultimos.slice(0, 2).join(' · ') })
         : resumen(p),
       acciones: [
         el('button', {

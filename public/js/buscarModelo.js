@@ -176,14 +176,20 @@ export const llevaElNombre = r => !Number.isFinite(r?.relevancia) || r.relevanci
  * lleva el nombre y lo que no. `dividir` es true cuando la MAYORÍA no lo lleva: entonces el botón
  * grande solo ofrece lo que lo lleva y lo demás va aparte (y se confirma). Pura.
  */
-export function repartirPorNombre(lista, enlaces) {
+export function repartirPorNombre(lista, enlaces, conNombre = null) {
+  // 2.34.1: con `conNombre` (los enlaces que el servidor da por buenos con el criterio exacto de
+  // Recoger: nombre y alias, sobre la búsqueda entera) manda eso; sin él (búsqueda aún en marcha),
+  // la relevancia de cada resultado.
   const lleva = new Map();
   for (const r of lista) {
     const k = enlaceDe(r);
-    lleva.set(k, Boolean(lleva.get(k)) || llevaElNombre(r));
+    const si = conNombre ? conNombre.has(k) || conNombre.has(r.url) : llevaElNombre(r);
+    lleva.set(k, Boolean(lleva.get(k)) || si);
   }
   const con = [];
   const sin = [];
   for (const e of enlaces) (lleva.get(e) === false ? sin : con).push(e);
-  return { con, sin, dividir: sin.length > con.length };
+  // Si ninguno lo lleva no se divide: el botón grande sigue siendo «Descargar todo (N)», con aviso.
+  const ninguno = con.length === 0 && sin.length > 0;
+  return { con, sin, dividir: !ninguno && sin.length > con.length, ninguno };
 }

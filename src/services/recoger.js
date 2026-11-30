@@ -5,7 +5,7 @@ const fondo = require('./busquedasFondo');
 const paquetesJd = require('./paquetesJd');
 const estadisticas = require('./estadisticas');
 const filtrosGlobales = require('./filtrosGlobales');
-const { elegir, coincidencia, calidadDe } = require('../lib/recoger');
+const { elegir, coincidencia, calidadDe, llevaNombre } = require('../lib/recoger');
 
 /**
  * «Recoger» (CS-N1): de lo que encontró una búsqueda de una persona o un término, los N vídeos que
@@ -168,4 +168,31 @@ async function proponer(entrada = {}) {
   };
 }
 
-module.exports = { proponer, quitarLoQueTengo, instantanea, opciones, MAX_N };
+/**
+ * 2.34.1 (S3): qué resultados de la búsqueda llevan el nombre, con EXACTAMENTE el criterio de la
+ * propuesta (`llevaNombre` con el nombre y los alias de la persona), sobre la lista entera. Buscar
+ * lo usa para repartir «Descargar todo»: antes miraba la relevancia guardada (sin alias).
+ */
+async function conNombre(entrada = {}) {
+  const id = String(entrada.busqueda || '');
+  const foto = id ? instantanea(id) : null;
+  if (!foto) throw new crew.ErrorCrew('Esa búsqueda ya no existe: vuelve a buscar.', 404);
+  const nombre = String(entrada.nombre || foto.q || '').trim();
+  const { alias } = await require('./personas')
+    .aliasDe(nombre)
+    .catch(() => ({ alias: [] }));
+  const nombres = [nombre, ...(alias || [])].filter(Boolean);
+  const enlaces = new Set();
+  for (const it of foto.items) {
+    const link = it.sourceUrl || it.url;
+    if (link && nombres.some(n => llevaNombre(it, n))) enlaces.add(link);
+  }
+  return {
+    busqueda: id,
+    terminada: foto.terminada,
+    total: foto.items.length,
+    enlaces: [...enlaces],
+  };
+}
+
+module.exports = { proponer, conNombre, quitarLoQueTengo, instantanea, opciones, MAX_N };

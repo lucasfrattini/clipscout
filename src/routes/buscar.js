@@ -27,6 +27,15 @@ router.post('/recoger/propuesta', async (req, res) => {
   }
 });
 
+/** POST /api/recoger/con-nombre {busqueda, nombre?} — los enlaces que llevan el nombre (S3). */
+router.post('/recoger/con-nombre', async (req, res) => {
+  try {
+    res.json(await require('../services/recoger').conNombre(req.body || {}));
+  } catch (error) {
+    errores.responder(req, res, error, logger);
+  }
+});
+
 router.get('/buscar/sitios', async (req, res, next) => {
   try {
     const sitios = await listarSitios();

@@ -1712,3 +1712,12 @@ select.input {
     flex-wrap: wrap;
   }
 }
+
+/* 2.34.1: en Programadas, cada línea de detalle en dos líneas como mucho (con elipsis). */
+.actividad__prog .cs-fila__texto > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}

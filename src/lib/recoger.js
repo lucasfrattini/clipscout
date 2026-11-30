@@ -40,7 +40,21 @@ function calidadDe(item) {
 function llevaNombre(item, nombre) {
   const r = relevancia(item, nombre);
   // relevancia: 70 por todas las palabras + 10 (sueltas) o + 30 (seguidas); menos de 80 = falta alguna.
-  return r.relevancia === null || r.relevancia >= 80;
+  if (r.relevancia === null || r.relevancia >= 80) return true;
+  // 2.34.1: el nombre escrito todo junto («AnaPerez», «#anaperez», «ana_perez» ya lo separa
+  // normalizar) también lo lleva.
+  const partes = normalizar(nombre)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (partes.length < 2) return false;
+  let ruta = '';
+  try {
+    ruta = decodeURIComponent(new URL(item?.sourceUrl || item?.url || '').pathname);
+  } catch {
+    ruta = '';
+  }
+  const junto = normalizar(`${item?.title || ''} ${ruta}`).replace(/[^a-z0-9]+/g, '');
+  return junto.includes(partes.join(''));
 }
 
 /**

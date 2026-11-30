@@ -1,5 +1,5 @@
 import { cargarMiniatura } from '../miniaturas.js';
-import { ajustes, fase7, textoError } from '../api.js';
+import { ajustes, fase7, recoger, textoError } from '../api.js';
 import { el, clear, toast, enfocarAlAbrir, copyToClipboard } from '../dom.js';
 import { t, tp, texto, atributo, alCambiarIdioma, idiomaActual } from '../i18n/index.js';
 import { createJdEnvio } from '../components/jdEnvio.js';
@@ -1198,20 +1198,49 @@ export function createBuscarView(root) {
    * 626 de 1.147). Si la mayoría no lo lleva, el botón grande solo ofrece lo que sí, y lo demás va
    * en «⋯», confirmando.
    */
+  // Enlaces que llevan el nombre según el servidor (criterio exacto de Recoger) o null.
+  let conNombre = null;
+  let conNombreDe = '';
+  async function pedirConNombre() {
+    const id = trabajoVisto || trabajo;
+    if (!id || tipoDeEntrada(ultimaBusqueda) !== 'palabra') return;
+    try {
+      const r = await recoger.conNombre({ busqueda: id, nombre: ultimaBusqueda });
+      if ((trabajoVisto || trabajo) !== id) return;
+      conNombre = new Set(r.enlaces || []);
+      conNombreDe = id;
+      pintarResultados();
+    } catch {
+      // sin respuesta: se queda la relevancia de cada resultado
+    }
+  }
+  const repartoDe = (lista, todo) =>
+    tipoDeEntrada(ultimaBusqueda) === 'palabra'
+      ? repartirPorNombre(
+          lista,
+          todo,
+          conNombreDe && conNombreDe === (trabajoVisto || trabajo) ? conNombre : null
+        )
+      : { con: todo, sin: [], dividir: false, ninguno: false };
   const reparto = () => {
     const todo = paraDescargarTodo(visibles(), { tengo: enBiblioteca, enviados });
-    const r =
-      tipoDeEntrada(ultimaBusqueda) === 'palabra'
-        ? repartirPorNombre(visibles(), todo)
-        : { con: todo, sin: [], dividir: false };
-    return { todo, ...r };
+    return { todo, ...repartoDe(visibles(), todo) };
   };
   const descargarTodo = el('button', {
     className: 'cg-boton cg-boton--principal buscar__descargar-todo',
     attrs: { type: 'button' },
     on: {
-      click: () => {
+      click: async () => {
         const r = reparto();
+        // Ninguno lleva lo buscado: se puede mandar todo, pero avisando antes.
+        if (r.ninguno) {
+          const si = await window.cgConfirmar({
+            titulo: t('buscar.descargarTodo', { n: r.todo.length }),
+            texto: tp('buscar.ningunoNota', r.sin.length, { q: ultimaBusqueda }),
+            aceptar: t('buscar.descargarIgual'),
+          });
+          if (!si) return;
+        }
         descargar(r.dividir ? r.con : r.todo);
       },
     },
@@ -1593,6 +1622,7 @@ export function createBuscarView(root) {
 
   function terminar(cancelado = false) {
     soltar();
+    pedirConNombre();
     trabajo = null;
     if (cancelado) {
       for (const [id, e] of estado) {
@@ -1615,6 +1645,8 @@ export function createBuscarView(root) {
     sugeridos = [];
     pestana = 'todos';
     verHasta = TANDA_FILAS;
+    conNombre = null;
+    conNombreDe = '';
     enCola = null;
     parada = false;
     filas.clear();
@@ -2455,18 +2487,15 @@ export function createBuscarView(root) {
       resultados.length === 0 ||
       tipoDeEntrada(ultimaBusqueda) !== 'palabra';
     botonFotos.hidden = !hayFotos || tipoDeEntrada(ultimaBusqueda) !== 'palabra';
-    const rep =
-      tipoDeEntrada(ultimaBusqueda) === 'palabra'
-        ? repartirPorNombre(lista, paraTodo)
-        : { con: paraTodo, sin: [], dividir: false };
-    descargarTodo.textContent = !rep.dividir
-      ? t('buscar.descargarTodo', { n: paraTodo.length })
-      : rep.con.length
-        ? tp('buscar.descargarConNombre', rep.con.length)
-        : t('buscar.ningunoConNombre');
+    const rep = repartoDe(lista, paraTodo);
+    descargarTodo.textContent = rep.dividir
+      ? tp('buscar.descargarConNombre', rep.con.length)
+      : t('buscar.descargarTodo', { n: paraTodo.length });
     descargarTodo.title = rep.dividir
       ? tp('buscar.sinNombre.nota', rep.sin.length, { q: ultimaBusqueda })
-      : '';
+      : rep.ninguno
+        ? tp('buscar.ningunoNota', rep.sin.length, { q: ultimaBusqueda })
+        : '';
     descargarTodo.disabled = (rep.dividir ? rep.con.length : paraTodo.length) === 0;
     descargarOtros.hidden = !rep.dividir;
     descargarOtros.setAttribute('aria-label', t('buscar.descargarMas'));

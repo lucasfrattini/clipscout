@@ -836,7 +836,11 @@ export const en = {
   'buscar.descargarSinNombre.uno': 'Download only the one without the name',
   'buscar.descargarSinNombre.varios': 'Download only the {n} without the name',
   'buscar.verMas': 'Show more ({n} left)',
-  'buscar.ningunoConNombre': 'None has the name',
+  'buscar.descargarIgual': 'Download anyway',
+  'buscar.ningunoNota.uno':
+    'The result does not have «{q}» in its title or address. Download it anyway?',
+  'buscar.ningunoNota.varios':
+    'None of the {n} results has «{q}» in its title or address. Download them anyway?',
   'buscar.descargarTodo': '⬇ Download all ({n})',
   'jd.nueva.nombre': 'Folder name (for example, the person’s name):',
   'buscar.destino.nueva': '+ New folder…',
@@ -1583,7 +1587,8 @@ export const en = {
   'seg.limite.varios': 'up to {n} per round',
   'seg.proxima': 'next: {fecha}',
   'seg.alias': 'also as {lista}',
-  'seg.ultimos': 'Latest: {lista}',
+  'seg.ultimosN.uno': 'Latest, 1 new video: {lista}',
+  'seg.ultimosN.varios': 'Latest, {n} new videos: {lista}…',
   'seg.dejar': 'Stop following',
   'seg.dejarConfirmar':
     'New videos of {persona} will no longer be looked for. What was already sent stays.',

@@ -841,7 +841,11 @@ export const es = {
   'buscar.descargarSinNombre.uno': 'Descargar solo el que no lleva el nombre',
   'buscar.descargarSinNombre.varios': 'Descargar solo los {n} que no llevan el nombre',
   'buscar.verMas': 'Ver más ({n} más)',
-  'buscar.ningunoConNombre': 'Ninguno lleva el nombre',
+  'buscar.descargarIgual': 'Descargar igualmente',
+  'buscar.ningunoNota.uno':
+    'El resultado no lleva «{q}» en el título ni en la dirección. ¿Descargarlo igualmente?',
+  'buscar.ningunoNota.varios':
+    'Ninguno de los {n} resultados lleva «{q}» en el título ni en la dirección. ¿Descargarlos igualmente?',
   'buscar.descargarTodo': '⬇ Descargar todo ({n})',
   'jd.nueva.nombre': 'Nombre de la carpeta (por ejemplo, el de la persona):',
   'buscar.destino.nueva': '+ Nueva carpeta…',
@@ -1592,7 +1596,8 @@ export const es = {
   'seg.limite.varios': 'hasta {n} por vuelta',
   'seg.proxima': 'próxima: {fecha}',
   'seg.alias': 'también como {lista}',
-  'seg.ultimos': 'Lo último: {lista}',
+  'seg.ultimosN.uno': 'Lo último, 1 vídeo nuevo: {lista}',
+  'seg.ultimosN.varios': 'Lo último, {n} vídeos nuevos: {lista}…',
   'seg.dejar': 'Dejar de seguir',
   'seg.dejarConfirmar': 'Ya no se buscará lo nuevo de {persona}. Lo ya mandado no se toca.',
   'seg.seguir': 'Seguir a una persona',

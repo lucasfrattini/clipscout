@@ -482,6 +482,8 @@ export const fase7 = {
 export const recoger = {
   propuesta: datos =>
     request('/recoger/propuesta', { method: 'POST', body: JSON.stringify(datos) }),
+  conNombre: datos =>
+    request('/recoger/con-nombre', { method: 'POST', body: JSON.stringify(datos) }),
 };
 
 /** Fase 5: diagnóstico, copia de la suite y versiones (Ajustes → Sistema). */
