@@ -22,6 +22,12 @@ function textoSalud(salud) {
   return `${t('aj.sitios.roto', { n: salud.cerosSeguidos })}${error}${desde}`;
 }
 
+/** S7/S8: «Nunca dio resultados en 86 búsquedas» / «Fallan el 91 % de sus descargas (91 de 100)». */
+export function textoProblema(p) {
+  if (p.tipo === 'nunca') return t('aj.sitios.problema.nunca', { n: p.busquedas });
+  return t('aj.sitios.problema.fallos', { pct: p.pct, fallidos: p.fallidos, enviados: p.enviados });
+}
+
 export function tarjetaSitios() {
   const lista = el('ul', { className: 'cs-sitios' });
   async function cargarSitios() {
@@ -185,8 +191,32 @@ export function tarjetaSitios() {
           ],
         })
       : null;
+    // S7/S8: nunca dio nada, o sus descargas fallan más de la mitad: se dice y se propone apagarlo
+    // (nunca se apaga solo). Apagado, ya no se insiste.
+    const problema =
+      s.problema && !s.fueraPorDefecto
+        ? el('div', {
+            className: 'cs-sitio__aviso',
+            attrs: { role: 'note' },
+            children: [
+              el('span', { text: textoProblema(s.problema) }),
+              el('button', {
+                className: 'cg-boton',
+                attrs: { type: 'button' },
+                text: t('aj.sitios.apagar'),
+                on: {
+                  click: () => {
+                    interruptor.checked = false;
+                    interruptor.dispatchEvent(new Event('change'));
+                    problema.remove();
+                  },
+                },
+              }),
+            ],
+          })
+        : null;
     return el('li', {
-      className: `cs-sitio${s.fueraPorDefecto ? ' cs-sitio--apagado' : ''}${aviso ? ' cs-sitio--roto' : ''}`,
+      className: `cs-sitio${s.fueraPorDefecto ? ' cs-sitio--apagado' : ''}${aviso || problema ? ' cs-sitio--roto' : ''}`,
       children: [
         el('div', {
           className: 'cs-sitio__texto',
@@ -207,6 +237,7 @@ export function tarjetaSitios() {
         el('label', { className: 'cs-interruptor', children: [interruptor, el('span')] }),
         mas,
         aviso,
+        problema,
       ],
     });
   }

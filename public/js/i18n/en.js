@@ -762,8 +762,8 @@ export const en = {
   'buscar.avanzado': 'Advanced',
   'buscar.album.n.uno': 'album of 1',
   'buscar.album.n.varios': 'album of {n}',
-  'act.rotos.corto.uno': '1 site with no results',
-  'act.rotos.corto.varios': '{n} sites with no results',
+  'act.rotos.corto.uno': '1 site worth checking',
+  'act.rotos.corto.varios': '{n} sites worth checking',
   'act.masPaquete': 'More about this package',
   'resultados.mas': 'More: export, copy',
   'resultados.filtrar': 'Filter',
@@ -1312,6 +1312,11 @@ export const en = {
   'aj.proxy.sinProbar': 'Not checked yet.',
   'aj.proxy.cuando': 'Checked: {cuando}',
   'alta.titulo.reconfigurar': 'Reconfigure the site',
+  'aj.sitios.problema.nunca':
+    'Never gave results in {n} searches: it shows up as an error every time. Consider turning it off or setting it up again.',
+  'aj.sitios.problema.fallos':
+    '{pct} % of its downloads fail ({fallidos} of {enviados}). Consider turning it off.',
+  'aj.sitios.apagar': 'Turn this site off',
   'aj.sitios.reconfigurar': 'Set up again',
   'aj.sitios.reconfigurar.detalle':
     'Finds its search and videos again, tests them and replaces the setup (for when the site changes its pages).',

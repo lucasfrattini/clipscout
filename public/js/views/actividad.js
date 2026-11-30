@@ -52,7 +52,10 @@ export function createActividadView(raiz) {
       if (proxy.configurado && proxy.ok === false) {
         hijos.push(aviso(t('proxy.caido'), t('proxy.revisar'), '#/ajustes/sistema'));
       }
-      const rotos = sitios.filter(s => s.salud?.aviso).map(s => s.nombre);
+      // S7/S8: también los que nunca dieron nada o cuyas descargas fallan (si siguen encendidos).
+      const rotos = sitios
+        .filter(s => s.salud?.aviso || (s.problema && !s.fueraPorDefecto))
+        .map(s => s.nombre);
       if (rotos.length) {
         hijos.push(
           aviso(

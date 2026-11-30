@@ -384,6 +384,12 @@ const config = {
   // Salud por sitio (CS-17): búsquedas seguidas sin nada (o con error) antes de avisar.
   salud: {
     cerosAviso: intFromEnv('SALUD_CEROS_AVISO', 2),
+    // S7/S8: un sitio que nunca dio nada en N búsquedas, o cuyas descargas fallan más de la
+    // proporción dada (con un mínimo de envíos), se señala en Ajustes y Actividad y se propone
+    // apagarlo. Nunca se apaga solo.
+    nuncaBusquedas: intFromEnv('SALUD_NUNCA_BUSQUEDAS', 10),
+    fallosJdMinEnviados: intFromEnv('SALUD_FALLOS_JD_MIN', 10),
+    fallosJdProporcion: Number(process.env.SALUD_FALLOS_JD_PROPORCION) || 0.5,
   },
   // Avisos (CS-N5): programada con resultados o errores, paquete terminado o fallido, sitio roto
   // y búsqueda larga terminada. Se guardan los últimos `max` en data/avisos.json.

@@ -394,6 +394,7 @@ router.get(
           selectorPersonas: opciones[dominio]?.selectorPersonas || '',
           estadisticas: cifras[dominio] || null,
           salud: salud[dominio] || null,
+          problema: estadisticas.problemaDe(cifras[dominio]),
         };
       }),
     };

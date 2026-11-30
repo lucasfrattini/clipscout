@@ -767,8 +767,8 @@ export const es = {
   'buscar.avanzado': 'Avanzado',
   'buscar.album.n.uno': 'álbum de 1',
   'buscar.album.n.varios': 'álbum de {n}',
-  'act.rotos.corto.uno': '1 sitio sin resultados',
-  'act.rotos.corto.varios': '{n} sitios sin resultados',
+  'act.rotos.corto.uno': '1 sitio que conviene revisar',
+  'act.rotos.corto.varios': '{n} sitios que conviene revisar',
   'act.masPaquete': 'Más de este paquete',
   'resultados.mas': 'Más: exportar, copiar',
   'resultados.filtrar': 'Filtrar',
@@ -1319,6 +1319,11 @@ export const es = {
   'aj.proxy.sinProbar': 'Aún sin comprobar.',
   'aj.proxy.cuando': 'Comprobado: {cuando}',
   'alta.titulo.reconfigurar': 'Reconfigurar el sitio',
+  'aj.sitios.problema.nunca':
+    'Nunca dio resultados en {n} búsquedas: sale como error en cada una. Conviene apagarlo o volver a configurarlo.',
+  'aj.sitios.problema.fallos':
+    'Fallan el {pct} % de sus descargas ({fallidos} de {enviados}). Conviene apagarlo.',
+  'aj.sitios.apagar': 'Apagar este sitio',
   'aj.sitios.reconfigurar': 'Volver a configurar',
   'aj.sitios.reconfigurar.detalle':
     'Busca de nuevo su buscador y sus vídeos, lo prueba y cambia la configuración (para cuando el sitio cambia su página).',

@@ -79,6 +79,28 @@ function anotarSalud(dominio, { total = 0, error = '' } = {}) {
   programarVolcado();
 }
 
+/**
+ * S7/S8: ¿conviene apagar este sitio? Con sus cifras acumuladas: nunca dio un resultado en
+ * `nuncaBusquedas` búsquedas, o más de `fallosJdProporcion` de lo enviado a JDownloader falló.
+ * Devuelve { tipo: 'nunca' | 'fallosJd', ... } o null. Pura (con la configuración).
+ */
+function problemaDe(e) {
+  if (!e) return null;
+  const busquedas = e.busquedas || 0;
+  if (busquedas >= config.salud.nuncaBusquedas && !(e.resultados > 0)) {
+    return { tipo: 'nunca', busquedas };
+  }
+  const enviados = e.enviadosJd || 0;
+  const fallidos = e.fallidosJd || 0;
+  if (
+    enviados >= config.salud.fallosJdMinEnviados &&
+    fallidos / enviados > config.salud.fallosJdProporcion
+  ) {
+    return { tipo: 'fallosJd', enviados, fallidos, pct: Math.round((100 * fallidos) / enviados) };
+  }
+  return null;
+}
+
 /** El estado de salud de un dominio tal como se guarda, con `aviso` calculado. */
 function conAviso(s) {
   return s ? { ...s, aviso: (s.cerosSeguidos || 0) >= config.salud.cerosAviso } : null;
@@ -158,6 +180,7 @@ async function ponerACero(dominio = null) {
 }
 
 module.exports = {
+  problemaDe,
   sumar,
   sumarEnlace,
   anotarSalud,
