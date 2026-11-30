@@ -1,5 +1,11 @@
 # Cambios
 
+## 2.35.2
+
+- JDownloader: las revisiones de los paquetes van de una en una. Dos a la vez (la vigilancia y abrir
+  Actividad → Descargas) rescataban dos veces las mismas fichas que JDownloader no supo abrir; el 30/11
+  eso dejó 78 ventanas de «No se ha encontrado nada» en su pantalla.
+
 ## 2.35.1
 
 Lo que destapó el recorrido entre las cuatro apps.

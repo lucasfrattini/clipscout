@@ -368,7 +368,21 @@ async function rescatar(jdUrl, p, fichas, { autostart = true } = {}) {
  * toque: estado, contadores y fichero directo para lo caído. `forzar`: reintentar también lo ya
  * sustituido (botón «Reintentar»).
  */
-async function revisar({ soloId = null, forzar = false } = {}) {
+// Una revisión cada vez: la vigilancia periódica, abrir Actividad → Descargas y clipkeeper la piden
+// por su cuenta, y dos a la vez veían el mismo paquete sin rescatar y lo rescataban DOS veces (el
+// 30/11 a las 05:35 UTC: 2 × 45 enlaces a JDownloader en 4 s → 78 ventanas de «No se ha encontrado
+// nada» en su pantalla). La segunda espera a la primera y ya ve lo rescatado.
+let revisionEnCurso = Promise.resolve();
+function revisar(opciones = {}) {
+  const turno = revisionEnCurso.then(
+    () => revisarUnaVez(opciones),
+    () => revisarUnaVez(opciones)
+  );
+  revisionEnCurso = turno.catch(() => {});
+  return turno;
+}
+
+async function revisarUnaVez({ soloId = null, forzar = false } = {}) {
   const jd = require('./jdownloader');
   const { url: jdUrl, autostart = true } = await jd.ajustes();
   if (!jdUrl) return { revisados: 0 };
