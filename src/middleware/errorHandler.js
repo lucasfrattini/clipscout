@@ -65,8 +65,13 @@ function errorHandler(error, req, res, next) {
   // nivel debug (antes, 106 trazas enteras en el registro).
   const linea = `${req.method} ${req.path} → ${statusCode}: ${error.message}`;
   // Paso 4: los 5xx previstos (el gestor no responde, el navegador no arranca) también se guardan.
-  if (statusCode > 500) errores.guardar(req, error.message, `${statusCode} ${error.code || ''}`);
-  if (isAppError && error.code === 'THUMBNAIL_UNAVAILABLE') logger.debug(linea);
+  // Una miniatura que el sitio de fuera ya no da (o no es imagen) no es un fallo de esta app: no
+  // cuenta como error guardado (contaría contra «7 días sin errores» por algo que no se arregla aquí).
+  const deFuera =
+    isAppError && (error.code === 'THUMBNAIL_UNAVAILABLE' || error.code === 'NOT_AN_IMAGE');
+  if (statusCode > 500 && !deFuera)
+    errores.guardar(req, error.message, `${statusCode} ${error.code || ''}`);
+  if (deFuera) logger.debug(linea);
   else if (statusCode > 500 && !isAppError) logger.error(linea, error);
   else logger.warn(linea);
 

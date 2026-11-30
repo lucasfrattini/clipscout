@@ -260,6 +260,38 @@ test('errores: un 500 de una ruta se guarda (sin traza para el cliente) y agrupa
   assert.match(e.detalle, /Cannot read properties/, 'lo técnico va al detalle');
 });
 
+test('errores: una miniatura que el sitio de fuera no da no cuenta como error guardado', () => {
+  guardados.borrar();
+  const { errorHandler } = require('../src/middleware/errorHandler');
+  const { AppError } = require('../src/lib/errors');
+  const respuesta = () => {
+    const res = { headersSent: false, statusCode: 0, cuerpo: null, locals: {} };
+    res.status = c => ((res.statusCode = c), res);
+    res.json = b => ((res.cuerpo = b), res);
+    res.set = () => res;
+    return res;
+  };
+  const req = { method: 'GET', path: '/thumbnail', originalUrl: '/api/thumbnail', headers: {} };
+  const res = respuesta();
+  errorHandler(
+    new AppError('No se pudo traer la miniatura (HTTP 410)', 502, 'THUMBNAIL_UNAVAILABLE'),
+    req,
+    res,
+    () => {}
+  );
+  assert.equal(res.statusCode, 502, 'la respuesta sigue diciendo que falló');
+  // Otro 502 previsto (la otra app no responde) sí se guarda.
+  errorHandler(
+    new AppError('JDownloader no responde', 502, 'JD_CAIDO'),
+    req,
+    respuesta(),
+    () => {}
+  );
+  const servidor = guardados.listar().errores.filter(e => e.origen === 'servidor');
+  assert.equal(servidor.length, 1, JSON.stringify(servidor));
+  assert.match(servidor[0].mensaje, /JDownloader/);
+});
+
 test('errores: los de la interfaz, sin consultas ni claves, con tope por minuto', async () => {
   guardados.borrar();
   const r = await pedir('/api/errores/interfaz', {

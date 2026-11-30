@@ -1,5 +1,11 @@
 # Cambios
 
+## 2.36.1
+
+- Una miniatura que un sitio de fuera ya no da (o que no es una imagen) deja de contar en Ajustes →
+  Diagnóstico → «Errores recientes»: no es un fallo de clipscout ni se puede arreglar aquí, y contaba
+  contra los «7 días sin errores» de los criterios de publicación. Sigue en el registro (nivel debug).
+
 ## 2.36.0
 
 Estabilización 3: servicios de fuera a la vista, errores guardados y los pendientes.
