@@ -139,14 +139,26 @@ async function enviar({
   // Palabras siempre bloqueadas (Ajustes): no salen hacia JDownloader por ningún camino, ni
   // siquiera si la pantalla las enseñaba. Se dice cuántas se quitaron: nada en silencio.
   const prohibidas = filtrosGlobales.bloqueadas();
-  const pasan = validos.filter(e => !bloqueadaPor({ title: e.title, url: e.link }, prohibidas));
+  const sinPalabras = validos.filter(
+    e => !bloqueadaPor({ title: e.title, url: e.link }, prohibidas)
+  );
+  const bloqueados = validos.length - sinPalabras.length;
+  // Avances de tiendas y trozos cortos (Ajustes → Filtros): fuera, y se dice cuántos.
+  const descartados = { cortos: 0, avances: 0 };
+  const pasan = sinPalabras.filter(e => {
+    const por = filtrosGlobales.descarte({ url: e.link, title: e.title, duracion: e.duracion });
+    if (por === 'corto') descartados.cortos += 1;
+    if (por === 'avance') descartados.avances += 1;
+    return !por;
+  });
   const lista = pasan.map(e => e.link);
-  const bloqueados = validos.length - lista.length;
   if (lista.length === 0) {
     throw new ErrorJd(
       bloqueados
         ? `No se envió nada: los ${bloqueados} enlaces tienen palabras bloqueadas (Ajustes).`
-        : 'No hay enlaces válidos para enviar.'
+        : descartados.cortos || descartados.avances
+          ? `No se envió nada: eran avances o vídeos más cortos que el mínimo (Ajustes → Filtros).`
+          : 'No hay enlaces válidos para enviar.'
     );
   }
   // Un envío = UN paquete con nombre propio. Sin nombre, JDownloader arma un paquete por fichero
@@ -232,6 +244,7 @@ async function enviar({
     regla: reglaGuardada,
     enviados: lista.length,
     bloqueados,
+    descartados,
     directos: directas.length,
     carpeta: destino,
     paquete: nombre,

@@ -953,16 +953,28 @@ export function createAjustesView(raiz) {
       className: 'input',
       attrs: { rows: 3, spellcheck: 'false', placeholder: t('buscar.filtro.excluir.ej') },
     });
+    const minSegundos = el('input', {
+      className: 'input',
+      attrs: { type: 'number', min: '0', max: '3600', step: '10', inputmode: 'numeric' },
+    });
+    const sinAvances = el('input', { attrs: { type: 'checkbox' } });
     ajustes
       .filtros()
       .then(d => {
         bloqueadas.value = d.bloqueadas || '';
+        minSegundos.value = String(d.minSegundos ?? 90);
+        sinAvances.checked = d.sinAvances !== false;
       })
       .catch(() => {});
     const form = el('form', {
       className: 'card__body ajustes-form',
       children: [
         campo(t('aj.filtros.bloqueadas'), bloqueadas, t('aj.filtros.bloqueadas.hint')),
+        campo(t('aj.filtros.minSegundos'), minSegundos, t('aj.filtros.minSegundos.hint')),
+        el('label', {
+          className: 'casilla',
+          children: [sinAvances, el('span', { text: t('aj.filtros.sinAvances') })],
+        }),
         el('div', {
           className: 'ajustes-acciones',
           children: [
@@ -978,8 +990,14 @@ export function createAjustesView(raiz) {
         submit: async e => {
           e.preventDefault();
           try {
-            const d = await ajustes.guardarFiltros({ bloqueadas: bloqueadas.value });
+            const d = await ajustes.guardarFiltros({
+              bloqueadas: bloqueadas.value,
+              minSegundos: Number(minSegundos.value) || 0,
+              sinAvances: sinAvances.checked,
+            });
             bloqueadas.value = d.bloqueadas;
+            minSegundos.value = String(d.minSegundos);
+            sinAvances.checked = d.sinAvances;
             toast(t('aj.filtros.guardado'));
           } catch (error) {
             toast(error.message, 'error', 6000);

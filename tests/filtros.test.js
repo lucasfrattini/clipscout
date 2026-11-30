@@ -157,6 +157,79 @@ test('Ajustes guarda las palabras y JDownloader no recibe lo bloqueado', async t
   await pedir('/api/ajustes/filtros', 'PUT', { bloqueadas: '' });
 });
 
+test('avances y trozos cortos no salen hacia JDownloader (Ajustes → Filtros)', async t => {
+  assert.equal(
+    filtrosGlobales.descarte({ url: 'https://tienda.example/clips_previews/prev_1.mp4' }),
+    'avance'
+  );
+  assert.equal(
+    filtrosGlobales.descarte({ url: 'https://x.example/v/1', title: 'Official Trailer' }),
+    'avance'
+  );
+  assert.equal(filtrosGlobales.descarte({ url: 'https://x.example/v/1', duracion: 30 }), 'corto');
+  assert.equal(filtrosGlobales.descarte({ url: 'https://x.example/v/1', duracion: null }), null);
+  assert.equal(filtrosGlobales.descarte({ url: 'https://x.example/v/1', duracion: 600 }), null);
+
+  const recibidos = [];
+  const jd = http.createServer((req, res) => {
+    const [ruta, query = ''] = req.url.split('?');
+    const params = query ? query.split('&').map(p => JSON.parse(decodeURIComponent(p))) : [];
+    const responder = data => res.end(JSON.stringify({ data }));
+    if (ruta === '/jd/version') return responder(1);
+    if (ruta === '/config/get') return responder('/output');
+    if (ruta === '/linkgrabberv2/addLinks') {
+      recibidos.push(params[0]);
+      return responder({ id: 1 });
+    }
+    return responder([]);
+  });
+  const app = createApp().listen(0, '127.0.0.1');
+  jd.listen(0, '127.0.0.1');
+  await Promise.all([app, jd].map(s => new Promise(r => s.once('listening', r))));
+  t.after(() => {
+    app.close();
+    jd.close();
+  });
+  const base = `http://127.0.0.1:${app.address().port}`;
+  const pedir = async (ruta, metodo, cuerpo) => {
+    const r = await fetch(base + ruta, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json' },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    });
+    return { status: r.status, body: await r.json() };
+  };
+  const g = await pedir('/api/ajustes/filtros', 'GET');
+  assert.equal(g.body.minSegundos, 90);
+  assert.equal(g.body.sinAvances, true);
+  await pedir('/api/ajustes/jdownloader', 'PUT', {
+    url: `http://127.0.0.1:${jd.address().port}`,
+    autostart: false,
+  });
+  const r = await pedir('/api/ajustes/jdownloader/enviar', 'POST', {
+    links: [
+      'https://x.example/v/largo',
+      'https://x.example/v/corto',
+      'https://tienda.example/clips_previews/prev_9.mp4',
+    ],
+    titulos: ['Largo', 'Corto', 'Algo'],
+    duraciones: [900, 25, null],
+  });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.enviados, 1);
+  assert.deepEqual(r.body.descartados, { cortos: 1, avances: 1 });
+  assert.equal(recibidos.at(-1).links, 'https://x.example/v/largo');
+  // Con el mínimo a 0 y sin quitar avances, sale todo.
+  const s = await pedir('/api/ajustes/filtros', 'PUT', { minSegundos: 0, sinAvances: false });
+  assert.equal(s.body.minSegundos, 0);
+  const r2 = await pedir('/api/ajustes/jdownloader/enviar', 'POST', {
+    links: ['https://x.example/v/corto', 'https://tienda.example/clips_previews/prev_9.mp4'],
+    duraciones: [25, null],
+  });
+  assert.equal(r2.body.enviados, 2);
+  await pedir('/api/ajustes/filtros', 'PUT', { minSegundos: 90, sinAvances: true });
+});
+
 test('relevancia: todas seguidas > todas sueltas > algunas > ninguna', () => {
   const r = (title, q = 'dia de playa') =>
     servidor.relevancia({ title, url: 'https://ejemplo.com/v/1' }, q);

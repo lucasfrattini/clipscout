@@ -32,12 +32,39 @@ if (typeof window !== 'undefined' && window.fetch && !window.fetch.clipgeist) {
     if (!cabeceras.has('X-Clipgeist')) cabeceras.set('X-Clipgeist', '1');
     // Los errores del servidor llegan en el idioma de la interfaz (SU-10).
     if (!cabeceras.has('Accept-Language')) cabeceras.set('Accept-Language', idiomaActual());
+    // Modo discreto de clipkeeper: con la cortina abierta (tres toques en la cabecera) se ve todo.
+    if (verTodo()) cabeceras.set('X-Ver-Todo', '1');
     const respuesta = await original(entrada, { ...opciones, headers: cabeceras });
     if (respuesta.status === 401) revisarSesion(entrada);
     return respuesta;
   };
   conCabecera.clipgeist = true;
   window.fetch = conCabecera;
+}
+
+/** Cortina del modo discreto: abierta solo en esta pestaña. */
+function verTodo() {
+  try {
+    return sessionStorage.getItem('cs-ver-todo') === '1';
+  } catch {
+    return false;
+  }
+}
+if (typeof document !== 'undefined') {
+  let toques = [];
+  document.addEventListener('click', ev => {
+    if (!ev.target.closest || !ev.target.closest('cg-cabecera')) return;
+    const ahora = Date.now();
+    toques = toques.filter(x => ahora - x < 700).concat(ahora);
+    if (toques.length < 3) return;
+    toques = [];
+    try {
+      sessionStorage.setItem('cs-ver-todo', verTodo() ? '0' : '1');
+    } catch {
+      return;
+    }
+    location.reload();
+  });
 }
 
 /**

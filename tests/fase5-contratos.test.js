@@ -511,9 +511,12 @@ test('E: sin red no molesta', async t => {
 
 test('F: la lista de lo que sale del equipo dice lo configurado, sin credenciales', async t => {
   const antes = config.outboundProxy;
+  const searxAntes = config.busqueda.searxngUrl; // el .env local de quien lo ejecuta puede traer uno
   config.outboundProxy = 'http://usuario:secreto@10.0.0.2:8118';
+  config.busqueda.searxngUrl = '';
   t.after(() => {
     config.outboundProxy = antes;
+    config.busqueda.searxngUrl = searxAntes;
   });
   const { salientes } = await (await conClave('/api/privacidad')).json();
   const por = Object.fromEntries(salientes.map(s => [s.tipo, s]));

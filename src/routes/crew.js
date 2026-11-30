@@ -590,7 +590,16 @@ router.delete(
 
 router.get(
   '/ajustes/programadas',
-  manejar(() => programadas.listar())
+  manejar(async req => {
+    const d = await programadas.listar();
+    const tapa = await require('../services/discreto').tapador(req);
+    return {
+      ...d,
+      programadas: (d.programadas || []).filter(
+        p => !tapa(p.persona, p.termino, p.q, p.alias || [], p.carpeta)
+      ),
+    };
+  })
 );
 
 router.post(

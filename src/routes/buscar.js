@@ -193,7 +193,9 @@ router.post('/buscar/iniciar', async (req, res) => {
 /** GET /api/buscar/historial — lo último buscado (CS-N9). */
 router.get('/buscar/historial', async (req, res) => {
   try {
-    res.json(await require('../services/historial').listar());
+    const d = await require('../services/historial').listar();
+    const tapa = await require('../services/discreto').tapador(req);
+    res.json({ ...d, busquedas: (d.busquedas || []).filter(b => !tapa(b.q)) });
   } catch (error) {
     errores.responder(req, res, error, logger);
   }

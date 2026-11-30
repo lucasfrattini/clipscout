@@ -943,6 +943,10 @@ export const en = {
   'buscar.oculto.contener.n': '{n} by “must contain”',
   'buscar.oculto.idioma.n': '{n} by language',
   'buscar.oculto.duracion.n': '{n} by length',
+  'jd.descartados': '{n} were not sent: they were trailers or shorter than the minimum (Settings → Filters).',
+  'aj.filtros.minSegundos': "Don't send videos shorter than (seconds)",
+  'aj.filtros.minSegundos.hint': 'Short pieces (30 s previews) are left out of the JDownloader send. 0 = no minimum. If the duration is unknown, it is sent.',
+  'aj.filtros.sinAvances': "Don't send previews or trailers (from clip stores)",
   'jd.bloqueados': '{n} were not sent: they contain blocked words (Settings).',
   'aj.filtros.titulo': 'Filters',
   'aj.filtros.hint':

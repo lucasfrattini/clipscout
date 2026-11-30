@@ -69,6 +69,8 @@ export function createJdEnvio({ visibles, origen = () => '' }) {
       );
       if (r.directos) toast(t('jd.directos', { n: r.directos }), 'success', 6000);
       if (r.bloqueados) toast(t('jd.bloqueados', { n: r.bloqueados }), 'error', 6000);
+      const fuera = (r.descartados?.cortos || 0) + (r.descartados?.avances || 0);
+      if (fuera) toast(t('jd.descartados', { n: fuera }), 'info', 6000);
       if (r.regla && !r.regla.ok) {
         toast(t('jd.reglaError', { error: r.regla.error }), 'error', 6000);
       }

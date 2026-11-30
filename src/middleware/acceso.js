@@ -79,6 +79,9 @@ const PERMITIDAS_CONEXION = [
   ['POST', /^\/api\/crew\/v1\/mejorar\/[\w-]{1,64}\/enviar$/],
   ['POST', '/api/crew/v1/reenviar'],
   ['GET', '/api/crew/v1/recuento'],
+  // C8 · «En camino» en clipkeeper: lo que está bajando y reintentar un paquete.
+  ['GET', '/api/crew/v1/descargas'],
+  ['POST', /^\/api\/crew\/v1\/descargas\/[\w-]{1,64}\/reintentar$/],
 ];
 const permitidaConConexion = req =>
   PERMITIDAS_CONEXION.some(

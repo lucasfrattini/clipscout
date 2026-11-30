@@ -948,6 +948,10 @@ export const es = {
   'buscar.oculto.contener.n': '{n} por «debe contener»',
   'buscar.oculto.idioma.n': '{n} por idioma',
   'buscar.oculto.duracion.n': '{n} por duración',
+  'jd.descartados': '{n} no se enviaron: eran avances o más cortos que el mínimo (Ajustes → Filtros).',
+  'aj.filtros.minSegundos': 'No mandar vídeos de menos de (segundos)',
+  'aj.filtros.minSegundos.hint': 'Los trozos cortos (avances de 30 s) se quedan fuera del envío a JDownloader. 0 = sin mínimo. Si no se sabe la duración, se manda.',
+  'aj.filtros.sinAvances': 'No mandar avances ni trailers (los de las tiendas de clips)',
   'jd.bloqueados': '{n} no se enviaron: tienen palabras bloqueadas (Ajustes).',
   'aj.filtros.titulo': 'Filtros',
   'aj.filtros.hint':

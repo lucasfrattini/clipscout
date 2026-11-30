@@ -1,5 +1,16 @@
 # Cambios
 
+## 2.32.0
+
+- Lo que se manda a JDownloader llega limpio: fuera los avances (previews, trailers, teasers) y lo
+  que dura menos de lo configurado (90 s por defecto). Las dos cosas se cambian en *Ajustes →
+  Filtros*; el aviso dice cuántos se dejaron fuera.
+- Protocolo C8: `GET /api/crew/v1/descargas` (paquetes de los últimos 14 días con su estado) y
+  `POST /api/crew/v1/descargas/:id/reintentar`, para la pantalla «En camino» de clipkeeper.
+- Modo discreto: si clipkeeper lo tiene activo, el historial, las seguidas y las búsquedas
+  programadas no muestran a sus personas ocultas. Tres toques en la cabecera abren la cortina.
+- Test de «lo que sale del equipo» independiente del `.env` local.
+
 ## 2.31.1
 
 - El logo de la suite se ve en Ajustes → Conexiones vacío; textos de la suite con clipcut.

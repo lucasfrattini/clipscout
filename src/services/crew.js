@@ -918,6 +918,7 @@ function autoconectar({ cadaMs = 15000, maxMs = 10 * 60 * 1000, lentoMs = 5 * 60
 }
 
 module.exports = {
+  llamar,
   leer,
   leerSinCache,
   esperarEscrituras,

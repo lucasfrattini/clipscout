@@ -61,7 +61,11 @@ protocolo.get(
 );
 protocolo.get(
   '/seguir',
-  manejar(() => seguir.listar())
+  manejar(async req => {
+    const d = await seguir.listar();
+    const tapa = await require('../services/discreto').tapador(req);
+    return { ...d, seguidas: d.seguidas.filter(s => !tapa(s.persona, s.alias, s.carpeta)) };
+  })
 );
 protocolo.delete(
   '/seguir/:id',
@@ -92,6 +96,44 @@ protocolo.post(
 protocolo.get(
   '/recuento',
   manejar(req => recuento(req.query.termino))
+);
+
+// C8 · Lo que está bajando (pantalla «En camino» de clipkeeper): los paquetes de los últimos 14 días
+// con su estado, y reintentar lo caído de uno (fichero directo fresco, también por la VPN).
+const paquetesJd = require('../services/paquetesJd');
+const resumenPaquete = p => ({
+  id: p.id,
+  nombre: p.nombre,
+  carpeta: p.carpeta,
+  estado: p.estado,
+  contadores: p.contadores || null,
+  creado: p.creado,
+  terminadoEn: p.terminadoEn || null,
+  fichas: (p.fichas || []).length,
+  faltan: (p.faltan || []).length,
+  caidas: Object.keys(p.caidas || {}).length,
+});
+protocolo.get(
+  '/descargas',
+  manejar(async req => {
+    if (req.query.revisar === '1') await paquetesJd.revisar().catch(() => {});
+    const desde = Date.now() - 14 * 86400 * 1000;
+    const lista = (await paquetesJd.listar()).filter(p => (p.creado || 0) >= desde);
+    return { paquetes: lista.map(resumenPaquete) };
+  })
+);
+protocolo.post(
+  '/descargas/:id/reintentar',
+  manejar(async req => {
+    const r = await paquetesJd.revisar({ soloId: req.params.id, forzar: true });
+    if (r.revisados === 0) {
+      const e = new Error('No existe ese paquete.');
+      e.status = 404;
+      throw e;
+    }
+    paquetesJd.arrancar();
+    return r;
+  })
 );
 
 router.use('/crew/v1', protocolo);
