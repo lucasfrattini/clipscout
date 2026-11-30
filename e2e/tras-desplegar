@@ -211,7 +211,22 @@ async function main() {
       };
       const pagina = await contexto.newPage();
       pagina.setDefaultTimeout(10000);
-      const auditor = crearAuditor({ pagina, base: o.url, salida: null, registro: console.log });
+      const auditor = crearAuditor({
+        pagina,
+        base: o.url,
+        salida: null,
+        registro: console.log,
+        excepciones: [
+          {
+            // Con datos de verdad siempre hay miniaturas que el sitio de fuera no entrega (o da un
+            // vídeo en vez de una imagen): clipscout contesta 502 como intermediario y la tarjeta
+            // pone su icono. No es un fallo del despliegue (lo tumbó en la 2.35.3).
+            regla: 'http5xx',
+            patron: /^502 GET \/api\/thumbnail\?/,
+            motivo: 'miniatura que el sitio de fuera no entrega',
+          },
+        ],
+      });
       for (const [nombre, hash, selector] of PANTALLAS) {
         try {
           await pagina.goto(`${o.url}/${hash}`, { waitUntil: 'domcontentloaded' });
