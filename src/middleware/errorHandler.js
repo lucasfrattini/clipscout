@@ -69,8 +69,9 @@ function errorHandler(error, req, res, next) {
   // cuenta como error guardado (contaría contra «7 días sin errores» por algo que no se arregla aquí).
   const deFuera =
     isAppError && (error.code === 'THUMBNAIL_UNAVAILABLE' || error.code === 'NOT_AN_IMAGE');
-  if (statusCode > 500 && !deFuera)
+  if (statusCode > 500 && !deFuera) {
     errores.guardar(req, error.message, `${statusCode} ${error.code || ''}`);
+  }
   if (deFuera) logger.debug(linea);
   else if (statusCode > 500 && !isAppError) logger.error(linea, error);
   else logger.warn(linea);
