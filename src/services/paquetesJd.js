@@ -91,6 +91,26 @@ function resumir(enlacesDescarga, enlacesCapturador) {
   };
 }
 
+/**
+ * S2: cuando JDownloader quita el paquete de su lista («borrar al terminar»), sus enlaces ya no se
+ * pueden contar y las cifras se quedaban en «0 de 0». Se guardan las últimas vistas (y el máximo de
+ * enlaces que llegó a tener), marcadas como `desaparecido`. Pura, para poder probarla.
+ */
+function conservarCuentas(r, antes) {
+  const vistos = Math.max(r.total, antes?.vistos || 0, antes?.total || 0);
+  if (r.total > 0 || !antes || !(antes.total > 0 || antes.vistos > 0)) {
+    return { ...r, vistos };
+  }
+  return {
+    ...r,
+    total: antes.total || 0,
+    terminados: antes.terminados || 0,
+    fallidos: antes.fallidos || 0,
+    vistos,
+    desaparecido: r.desaparecido ?? true,
+  };
+}
+
 // «incompleto»: terminó, pero alguna ficha nunca entró en JDownloader (ni con el rescate).
 const FINALES = new Set(['terminado', 'incompleto']);
 
@@ -404,6 +424,7 @@ async function revisar({ soloId = null, forzar = false } = {}) {
       }
     }
     const r = resumir(descarga, capturador);
+    const sinEnlaces = r.total === 0;
     // De qué sitios ha visto JDownloader enlaces en este paquete (para saber qué fichas no entraron).
     p.hostsVistos = [
       ...new Set([
@@ -414,7 +435,7 @@ async function revisar({ soloId = null, forzar = false } = {}) {
     // JDownloader puede quitar de la lista lo terminado («borrar al terminar»): un envío que ya no
     // está en ninguna de las dos listas, pasado un rato, se da por terminado.
     if (
-      r.total === 0 &&
+      sinEnlaces &&
       // con un gemelo (mismo nombre y carpeta), el paquete de JDownloader sigue ahí por el otro:
       // cuenta que ninguno de SUS enlaces esté (r.total ya solo cuenta los suyos)
       (coinciden.length === 0 || gemelo) &&
@@ -457,8 +478,12 @@ async function revisar({ soloId = null, forzar = false } = {}) {
         ...(r.faltan ? { faltan: r.faltan, total: p.fichas.length } : {}),
       });
     }
+    // Qué fichas fallan ahora (para decir en Actividad qué falló, no solo «error»).
+    const fallan = [...new Set(caidos.map(l => l.ficha || l.url).filter(Boolean))];
+    if (fallan.length) p.fallan = fallan.slice(0, 50);
+    else if (r.estado === 'terminado') delete p.fallan;
     p.estado = r.estado;
-    p.contadores = r;
+    p.contadores = conservarCuentas(r, p.contadores);
     p.revisado = ahora;
     if (r.estado === 'terminado' && !p.terminadoEn) p.terminadoEn = ahora;
     if (faltaAviso(p)) await avisarClipkeeper(p);
@@ -571,6 +596,7 @@ module.exports = {
   arrancar,
   parar,
   resumir,
+  conservarCuentas,
   fallido,
   caidoClaro,
   caidosParaSustituir,

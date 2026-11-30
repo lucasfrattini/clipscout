@@ -494,6 +494,9 @@ router.get(
       directos: p.sustituidas.filter(f => !p.sinDirecto.includes(f)).length,
       sinDirecto: p.sinDirecto.length,
       faltan: (p.faltan || []).length,
+      // S2: qué faltó o qué falla (las fichas), para decirlo en Actividad
+      faltanLista: (p.faltan || []).slice(0, 20),
+      fallanLista: (p.fallan || []).slice(0, 20),
       escaneado: p.escaneado || null,
     }));
     return { paquetes, error };

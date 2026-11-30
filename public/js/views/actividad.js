@@ -9,7 +9,13 @@ import { el, toast } from '../dom.js';
 import { t, tp, alCambiarIdioma, idiomaActual } from '../i18n/index.js';
 import { crearCabecera } from '../cabecera.js';
 import { abrirHoja, menuAcciones } from '../hojas.js';
-import { pestanaActividad, PESTANAS_ACTIVIDAD, fechaHora } from '../unaMano.js';
+import {
+  pestanaActividad,
+  PESTANAS_ACTIVIDAD,
+  fechaHora,
+  agruparSeguidos,
+  cuentaPaquete,
+} from '../unaMano.js';
 import { comprobarAvisos, marcarLeidos, textoAviso } from '../avisos.js';
 
 const confirmarIrreversible = opciones =>
@@ -247,78 +253,180 @@ export function createActividadView(raiz) {
     pintarPestanas();
     if (pestana === 'descargas') pintarPaquetes();
   }
+  // G3: se pintan los primeros grupos y «Ver más» trae los siguientes (300 filas de golpe eran
+  // varios miles de píxeles). S10: los envíos seguidos con el mismo nombre y carpeta, en un grupo.
+  const POR_TANDA = 30;
+  let verPaquetes = POR_TANDA;
+  const gruposAbiertos = new Set();
+  const textoCuenta = p => {
+    const c = cuentaPaquete(p);
+    if (!c) return null;
+    return c.plural ? tp(c.clave, c.n, c.params) : t(c.clave, c.params);
+  };
+  const estadoFila = e =>
+    e === 'terminado' ? 'hecho' : e === 'error' || e === 'incompleto' ? 'error' : 'curso';
+  /** Las fichas que faltaron o fallan, para abrirlas (lo que antes era solo «incompleto»). */
+  const accionesFichas = lista =>
+    lista.slice(0, 10).map(url => {
+      let corto = url;
+      try {
+        const u = new URL(url);
+        corto = `${u.hostname.replace(/^www\./, '')}${u.pathname}`.slice(0, 60);
+      } catch {
+        /* se enseña tal cual */
+      }
+      return {
+        texto: corto,
+        detalle: t('aj.paq.abrirFicha'),
+        fn: () => window.open(url, '_blank', 'noopener,noreferrer'),
+      };
+    });
+  function filaPaquete(p) {
+    const c = p.contadores;
+    const fecha = ms => fechaHora(ms, idiomaActual());
+    // CS-UX-020: una línea (estado · progreso · cuándo); lo demás, en «⋯».
+    const detalle = [t(`aj.paq.estado.${p.estado}`), textoCuenta(p), fecha(p.creado)].filter(
+      Boolean
+    );
+    const faltanLista = p.faltanLista || [];
+    const fallanLista = p.fallanLista || [];
+    const mas = [
+      p.carpeta || t('aj.prog.sinCarpeta'),
+      c?.fallidos ? tp('aj.paq.caidos', c.fallidos) : null,
+      p.directos ? tp('aj.paq.directos', p.directos) : null,
+      p.sinDirecto ? tp('aj.paq.sinDirecto', p.sinDirecto) : null,
+      p.faltan ? tp('aj.paq.faltan', p.faltan) : null,
+      p.escaneado ? t('aj.paq.escaneado') : null,
+      // S2: un error del que ya no se sabe nada, dicho; si se sabe, la lista va debajo.
+      p.estado === 'error' && !fallanLista.length ? t('aj.paq.sinDetalle') : null,
+      faltanLista.length ? t('aj.paq.faltaron') : fallanLista.length ? t('aj.paq.fallan') : null,
+    ].filter(Boolean);
+    const puedeReintentar = p.estado === 'error' || p.estado === 'incompleto' || c?.fallidos;
+    const reintentar = async () => {
+      try {
+        const r = await ajustes.reintentarPaquete(p.id);
+        toast(tp('aj.paq.reintentado', r.sustituidas || 0));
+        cargarPaquetes();
+      } catch (error) {
+        toast(error.message, 'error', 6000);
+      }
+    };
+    const acciones = [
+      el('button', {
+        className: 'cg-boton cg-boton--fantasma cg-boton--icono',
+        attrs: {
+          type: 'button',
+          'aria-label': t('act.masPaquete'),
+          title: t('act.masPaquete'),
+        },
+        children: [window.cgIcono ? window.cgIcono('mas') : document.createTextNode('⋯')],
+        on: {
+          click: () =>
+            menuAcciones({
+              titulo: p.nombre,
+              subtitulo: mas.join(' · '),
+              acciones: [
+                puedeReintentar ? { texto: t('aj.paq.reintentar'), fn: reintentar } : null,
+                ...accionesFichas(faltanLista.length ? faltanLista : fallanLista),
+              ],
+            }),
+        },
+      }),
+    ];
+    const li = fila({
+      estado: estadoFila(p.estado),
+      titulo: p.nombre,
+      detalle: detalle.join(' · '),
+      acciones,
+    });
+    // §4.2 de la auditoría: en táctil, deslizar a la derecha reintenta lo que falló.
+    if (puedeReintentar && window.cgDeslizar) {
+      window.cgDeslizar(li, { der: { texto: t('aj.paq.reintentar'), fn: reintentar } });
+    }
+    return li;
+  }
+  /** Cabecera de un grupo de envíos seguidos con el mismo nombre (S10). */
+  function filaGrupoPaquetes(g, clave) {
+    const abierto = gruposAbiertos.has(clave);
+    const porEstado = new Map();
+    for (const p of g.items) porEstado.set(p.estado, (porEstado.get(p.estado) || 0) + 1);
+    const peor = ['error', 'incompleto', 'bajando', 'cola', 'enviado', 'terminado'].find(e =>
+      porEstado.has(e)
+    );
+    const resumenEstados = [...porEstado]
+      .map(([e, n]) => `${n} ${t(`aj.paq.estado.${e}`)}`)
+      .join(', ');
+    const li = fila({
+      estado: estadoFila(peor),
+      titulo: g.items[0].nombre,
+      detalle: [
+        tp('act.grupo.envios', g.items.length),
+        resumenEstados,
+        fechaHora(g.items[0].creado, idiomaActual()),
+      ].join(' · '),
+      acciones: [
+        el('button', {
+          className: 'cg-boton cg-boton--fantasma',
+          attrs: { type: 'button', 'aria-expanded': String(abierto) },
+          text: abierto ? t('act.grupo.plegar') : t('act.grupo.ver', { n: g.items.length }),
+          on: {
+            click: () => {
+              if (gruposAbiertos.has(clave)) gruposAbiertos.delete(clave);
+              else gruposAbiertos.add(clave);
+              pintarPaquetes();
+            },
+          },
+        }),
+      ],
+    });
+    li.classList.add('cs-fila--grupo');
+    return li;
+  }
+  function botonVerMas(quedan, fn) {
+    return el('li', {
+      className: 'cs-lista__mas',
+      children: [
+        el('button', {
+          className: 'cg-boton cg-boton--fantasma',
+          attrs: { type: 'button' },
+          text: t('act.verMas', { n: quedan }),
+          on: { click: fn },
+        }),
+      ],
+    });
+  }
   function pintarPaquetes() {
     if (!paquetes.length) {
       listaPaquetes.replaceChildren(vacio(t('aj.paq.vacio')));
       return;
     }
-    const fecha = ms => fechaHora(ms, idiomaActual());
-    listaPaquetes.replaceChildren(
-      ...paquetes.slice(0, 50).map(p => {
-        const c = p.contadores;
-        // CS-UX-020: una línea (estado · progreso · cuándo); lo demás, en «⋯».
-        const detalle = [
-          t(`aj.paq.estado.${p.estado}`),
-          c ? t('aj.paq.cuenta', { hechos: c.terminados, total: c.total }) : null,
-          fecha(p.creado),
-        ].filter(Boolean);
-        const mas = [
-          p.carpeta || t('aj.prog.sinCarpeta'),
-          c?.fallidos ? tp('aj.paq.caidos', c.fallidos) : null,
-          p.directos ? tp('aj.paq.directos', p.directos) : null,
-          p.sinDirecto ? tp('aj.paq.sinDirecto', p.sinDirecto) : null,
-          p.faltan ? tp('aj.paq.faltan', p.faltan) : null,
-          p.escaneado ? t('aj.paq.escaneado') : null,
-        ].filter(Boolean);
-        const puedeReintentar = p.estado === 'error' || p.estado === 'incompleto' || c?.fallidos;
-        const reintentar = async () => {
-          try {
-            const r = await ajustes.reintentarPaquete(p.id);
-            toast(tp('aj.paq.reintentado', r.sustituidas || 0));
-            cargarPaquetes();
-          } catch (error) {
-            toast(error.message, 'error', 6000);
-          }
-        };
-        const acciones = [
-          el('button', {
-            className: 'cg-boton cg-boton--fantasma cg-boton--icono',
-            attrs: {
-              type: 'button',
-              'aria-label': t('act.masPaquete'),
-              title: t('act.masPaquete'),
-            },
-            children: [window.cgIcono ? window.cgIcono('mas') : document.createTextNode('⋯')],
-            on: {
-              click: () =>
-                menuAcciones({
-                  titulo: p.nombre,
-                  subtitulo: mas.join(' · '),
-                  acciones: puedeReintentar
-                    ? [{ texto: t('aj.paq.reintentar'), fn: reintentar }]
-                    : [],
-                }),
-            },
-          }),
-        ];
-        const li = fila({
-          estado:
-            p.estado === 'terminado'
-              ? 'hecho'
-              : p.estado === 'error' || p.estado === 'incompleto'
-                ? 'error'
-                : 'curso',
-          titulo: p.nombre,
-          detalle: detalle.join(' · '),
-          acciones,
-        });
-        // §4.2 de la auditoría: en táctil, deslizar a la derecha reintenta lo que falló.
-        if (puedeReintentar && window.cgDeslizar) {
-          window.cgDeslizar(li, { der: { texto: t('aj.paq.reintentar'), fn: reintentar } });
+    const grupos = agruparSeguidos(paquetes, p => `${p.nombre}\u0000${p.carpeta || ''}`);
+    const nodos = [];
+    for (const g of grupos.slice(0, verPaquetes)) {
+      if (g.items.length === 1) {
+        nodos.push(filaPaquete(g.items[0]));
+        continue;
+      }
+      // La clave del grupo lleva el id del primero: dos grupos con el mismo nombre no se mezclan.
+      const clave = `${g.clave}\u0000${g.items[g.items.length - 1].id}`;
+      nodos.push(filaGrupoPaquetes(g, clave));
+      if (gruposAbiertos.has(clave)) {
+        for (const p of g.items) {
+          const hija = filaPaquete(p);
+          hija.classList.add('cs-fila--hija');
+          nodos.push(hija);
         }
-        return li;
-      })
-    );
+      }
+    }
+    if (grupos.length > verPaquetes) {
+      nodos.push(
+        botonVerMas(grupos.length - verPaquetes, () => {
+          verPaquetes += POR_TANDA;
+          pintarPaquetes();
+        })
+      );
+    }
+    listaPaquetes.replaceChildren(...nodos);
   }
   async function vaciarCapturador() {
     const enEspera = paquetes.filter(
@@ -418,7 +526,7 @@ export function createActividadView(raiz) {
         ),
       ],
     });
-    li.classList.add('actividad__seguida');
+    li.classList.add('actividad__seguida', 'actividad__prog');
     return li;
   }
   async function dejarDeSeguir(p) {
@@ -531,8 +639,8 @@ export function createActividadView(raiz) {
             otras.length ? el('li', { className: 'cs-lista__grupo', text: t('seg.otras') }) : null,
           ].filter(Boolean)
         : []),
-      ...otras.map(p =>
-        fila({
+      ...otras.map(p => {
+        const li = fila({
           estado: p.activa ? (programadas.enCurso === p.id ? 'curso' : 'hecho') : 'pausa',
           titulo: p.termino,
           detalle: [
@@ -568,8 +676,10 @@ export function createActividadView(raiz) {
               })
             ),
           ],
-        })
-      )
+        });
+        li.classList.add('actividad__prog');
+        return li;
+      })
     );
   }
   async function lanzar(p) {
@@ -803,7 +913,6 @@ export function createActividadView(raiz) {
       listaAvisos.replaceChildren(vacio(t('act.vacio.avisos')));
       return;
     }
-    const error = /_error$|_fallido$|_roto$/;
     listaAvisos.replaceChildren(
       el('li', {
         className: 'cs-lista__grupo actividad__grupo-limpiar',
@@ -819,27 +928,79 @@ export function createActividadView(raiz) {
           }),
         ],
       }),
-      ...datosAvisos.avisos.slice(0, 50).map(a => {
-        const li = fila({
-          estado: error.test(a.tipo) ? 'error' : 'hecho',
-          titulo: textoAviso(a),
-          detalle:
-            fechaHora(a.fecha, idiomaActual()) +
-            (a.id > datosAvisos.leidoHasta ? ` · ${t('avisos.nuevo')}` : ''),
-          acciones: destinoAviso(a)
-            ? [
-                el('a', {
-                  className: 'cg-boton cg-boton--fantasma',
-                  attrs: { href: destinoAviso(a) },
-                  text: t('avisos.ver'),
-                }),
-              ]
-            : [],
-        });
-        li.classList.add('actividad__aviso');
-        return li;
-      })
+      ...filasAvisos()
     );
+  }
+  // S10: los avisos seguidos del mismo tipo (p. ej. 20 «paquete terminado») van en uno, que se
+  // despliega; y como mucho POR_TANDA grupos, con «Ver más».
+  let verAvisosN = POR_TANDA;
+  const avisosAbiertos = new Set();
+  function filaAviso(a) {
+    const error = /_error$|_fallido$|_roto$/;
+    const li = fila({
+      estado: error.test(a.tipo) ? 'error' : 'hecho',
+      titulo: textoAviso(a),
+      detalle:
+        fechaHora(a.fecha, idiomaActual()) +
+        (a.id > datosAvisos.leidoHasta ? ` · ${t('avisos.nuevo')}` : ''),
+      acciones: destinoAviso(a)
+        ? [
+            el('a', {
+              className: 'cg-boton cg-boton--fantasma',
+              attrs: { href: destinoAviso(a) },
+              text: t('avisos.ver'),
+            }),
+          ]
+        : [],
+    });
+    li.classList.add('actividad__aviso');
+    return li;
+  }
+  function filasAvisos() {
+    const grupos = agruparSeguidos(datosAvisos.avisos, a => a.tipo);
+    const nodos = [];
+    for (const g of grupos.slice(0, verAvisosN)) {
+      const [primero, ...resto] = g.items;
+      nodos.push(filaAviso(primero));
+      if (!resto.length) continue;
+      const clave = `${g.clave}:${primero.id}`;
+      const abierto = avisosAbiertos.has(clave);
+      nodos.push(
+        el('li', {
+          className: 'cs-lista__mas cs-lista__mas--grupo',
+          children: [
+            el('button', {
+              className: 'cg-boton cg-boton--fantasma',
+              attrs: { type: 'button', 'aria-expanded': String(abierto) },
+              text: abierto ? t('act.grupo.plegar') : tp('act.grupo.parecidos', resto.length),
+              on: {
+                click: () => {
+                  if (avisosAbiertos.has(clave)) avisosAbiertos.delete(clave);
+                  else avisosAbiertos.add(clave);
+                  pintarAvisos();
+                },
+              },
+            }),
+          ],
+        })
+      );
+      if (abierto) {
+        for (const a of resto) {
+          const hija = filaAviso(a);
+          hija.classList.add('cs-fila--hija');
+          nodos.push(hija);
+        }
+      }
+    }
+    if (grupos.length > verAvisosN) {
+      nodos.push(
+        botonVerMas(grupos.length - verAvisosN, () => {
+          verAvisosN += POR_TANDA;
+          pintarAvisos();
+        })
+      );
+    }
+    return nodos;
   }
   window.addEventListener('clipscout:avisos', e => {
     datosAvisos = e.detail || datosAvisos;

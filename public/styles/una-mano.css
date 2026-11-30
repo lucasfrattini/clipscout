@@ -1125,9 +1125,38 @@ cg-chips.actividad__pestanas {
   transform: rotate(90deg);
 }
 
-/* Avisos (CS-N5): el texto entero, en dos líneas si hace falta. */
+/* Avisos (CS-N5): el texto entero, en dos líneas si hace falta (tres como mucho: una lista de
+   títulos larga no puede hacer una fila de 200 px). */
 .actividad__aviso .cs-fila__texto strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   white-space: normal;
+}
+/* S10 / G3: grupos que se despliegan y «Ver más». */
+.cs-fila--hija {
+  padding-left: 20px;
+  background: var(--cg-superficie-2, transparent);
+}
+.cs-lista__mas {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--c-border);
+}
+.cs-lista__mas--grupo {
+  justify-content: flex-start;
+  padding: 0 0 4px 36px;
+}
+/* S5: en el teléfono, una fila con botones de texto (programadas) los lleva debajo del texto; si
+   no, la columna del texto quedaba en ~55 px, una palabra por línea. */
+@media (max-width: 600px) {
+  .actividad__prog .cs-fila__acciones {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
 }
 
 /* Historial (CS-N9): lo último buscado, a un toque, antes de buscar. */

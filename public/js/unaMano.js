@@ -108,3 +108,47 @@ export function fechaHora(valor, idioma = 'es') {
     return d.toLocaleString();
   }
 }
+
+/**
+ * S10 / G3: agrupa los elementos SEGUIDOS con la misma clave (p. ej. 16 paquetes con el mismo
+ * nombre, uno por vídeo, o 20 avisos de «paquete terminado» seguidos). Una clave nula no agrupa.
+ * Conserva el orden. Pura.
+ */
+export function agruparSeguidos(lista, clave) {
+  const grupos = [];
+  for (const x of lista || []) {
+    const k = clave(x);
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && k !== null && k !== undefined && ultimo.clave === k) ultimo.items.push(x);
+    else grupos.push({ clave: k, items: [x] });
+  }
+  return grupos;
+}
+
+/**
+ * S2: qué cuenta enseñar de un paquete enviado a JDownloader, sin «0 de 0». Devuelve la clave de
+ * i18n, si es plural (`tp`) y sus parámetros. Pura.
+ *   · con enlaces en JDownloader: «3 de 4 terminados»
+ *   · ya fuera de JDownloader (lo quitó al terminar): «4 enlaces» con las últimas cifras vistas
+ *   · incompleto: cuántas fichas no llegaron
+ *   · sin cifras (filas antiguas): cuántas fichas se mandaron
+ */
+export function cuentaPaquete(p) {
+  const c = p?.contadores || null;
+  const fichas = Number(p?.fichas) || 0;
+  if (p?.estado === 'incompleto' && p.faltan > 0) {
+    return { clave: 'aj.paq.cuenta.faltan', plural: false, params: { n: p.faltan, total: fichas } };
+  }
+  if (c && c.total > 0 && !c.desaparecido) {
+    return {
+      clave: 'aj.paq.cuenta',
+      plural: false,
+      params: { hechos: c.terminados || 0, total: c.total },
+    };
+  }
+  if (c && c.desaparecido && (c.vistos || c.total) > 0) {
+    return { clave: 'aj.paq.cuenta.fuera', plural: true, n: c.vistos || c.total, params: {} };
+  }
+  if (fichas > 0) return { clave: 'aj.paq.cuenta.fichas', plural: true, n: fichas, params: {} };
+  return null;
+}
