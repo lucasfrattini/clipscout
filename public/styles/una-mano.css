@@ -1701,3 +1701,14 @@ select.input {
   align-items: center;
   min-height: 44px;
 }
+/* S11: el botón de una cabecera de tarjeta («+ Agregar conexión», «Cerrar las demás») nunca en
+   dos o tres líneas: en el teléfono baja debajo del título y su explicación. */
+.card__header--con-cierre > .cg-boton {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .card__header--con-cierre {
+    flex-wrap: wrap;
+  }
+}
