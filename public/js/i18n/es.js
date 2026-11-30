@@ -1177,10 +1177,11 @@ export const es = {
   'asis.cuenta.codigo': 'Código de primer arranque',
   'asis.cuenta.codigo.pista':
     'Estás entrando desde otro dispositivo: el código está en el registro de la app («Código para crear el usuario»).',
+  'asis.cuenta.faltan': 'Elige un usuario y una contraseña de al menos 8 caracteres.',
   'asis.cuenta.crear': 'Crear y seguir',
   'asis.descargas.titulo': '¿Dónde se descargan?',
   'asis.descargas.texto':
-    'clipscout encuentra los vídeos y se los manda a JDownloader, que los descarga en su carpeta. Escribe la dirección de su API local; si aún no lo tienes, puedes hacerlo después en Ajustes → JDownloader.',
+    'clipscout encuentra los vídeos y se los manda a JDownloader, que los descarga en su carpeta. Escribe la dirección de su API local; si aún no lo tienes, puedes hacerlo después en Ajustes → Descargas.',
   'asis.descargas.pista': 'Normalmente http://<equipo-de-jdownloader>:3128',
   'asis.descargas.probar': 'Probar',
   'asis.sitios.titulo': 'Elige de 1 a 3 sitios',

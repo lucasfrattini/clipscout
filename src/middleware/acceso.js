@@ -43,6 +43,9 @@ const LIBRES = new Set([
   '/bienvenida.html',
   '/js/bienvenida.js',
   '/styles/bienvenida.css',
+  // G5: los botones del asistente son los comunes de Clipgeist (sin esta hoja salían como los
+  // grises del navegador). Estático, sin datos.
+  '/cg/cg-ui.css',
   // El navegador pide el manifiesto sin cookies (SU-14): sin datos, solo nombre e iconos.
   '/manifest.webmanifest',
   // «Compartir» del móvil (CS-N8): solo guarda lo compartido en la pestaña y abre Buscar (que ya

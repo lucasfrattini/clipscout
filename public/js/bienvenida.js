@@ -140,6 +140,10 @@ async function iniciar() {
         return {
           textoSiguiente: t('asis.cuenta.crear'),
           async siguiente() {
+            // G5: lo que se puede decir aquí no viaja al servidor (antes, un 400 por cada intento).
+            if (!cuentaDe && (!usuario.value.trim() || clave.value.length < 8)) {
+              throw new Error(t('asis.cuenta.faltan'));
+            }
             await pedir('/api/auth/primer-usuario', {
               method: 'POST',
               body: JSON.stringify({

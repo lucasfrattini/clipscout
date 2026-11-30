@@ -1169,10 +1169,11 @@ export const en = {
   'asis.cuenta.codigo': 'First-start code',
   'asis.cuenta.codigo.pista':
     'You are connecting from another device: the code is in the app log (“Code to create the user”).',
+  'asis.cuenta.faltan': 'Choose a username and a password of at least 8 characters.',
   'asis.cuenta.crear': 'Create and continue',
   'asis.descargas.titulo': 'Where do downloads go?',
   'asis.descargas.texto':
-    'clipscout finds the videos and sends them to JDownloader, which downloads them to its folder. Type the address of its local API; if you don’t have it yet, you can do it later in Settings → JDownloader.',
+    'clipscout finds the videos and sends them to JDownloader, which downloads them to its folder. Type the address of its local API; if you don’t have it yet, you can do it later in Settings → Downloads.',
   'asis.descargas.pista': 'Usually http://<jdownloader-computer>:3128',
   'asis.descargas.probar': 'Test',
   'asis.sitios.titulo': 'Choose 1 to 3 sites',

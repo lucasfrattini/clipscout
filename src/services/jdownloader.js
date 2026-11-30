@@ -448,7 +448,7 @@ async function descargarCuandoEste(
 /** URL de JDownloader configurada, o error si no lo está. */
 async function urlJd() {
   const { url } = await ajustes();
-  if (!url) throw new ErrorJd('Conecta JDownloader en Ajustes → JDownloader.', 400);
+  if (!url) throw new ErrorJd('Conecta JDownloader en Ajustes → Descargas.', 400);
   return url;
 }
 
