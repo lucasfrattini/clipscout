@@ -484,6 +484,32 @@ let reloj = null;
 let revisando = false;
 
 /** Arranca la vigilancia (si hay algo que vigilar). Se para sola cuando no queda nada. */
+/** «Quitar de la lista»: marca esos envíos como quitados (no salen en «En camino»). */
+async function quitar(ids) {
+  const lista = new Set((Array.isArray(ids) ? ids : []).map(String).slice(0, 1000));
+  let n = 0;
+  await almacen.cambiar(d => {
+    for (const p of d.paquetes || []) {
+      if (lista.has(p.id) && !p.quitado) {
+        p.quitado = Date.now();
+        n++;
+      }
+    }
+  });
+  return n;
+}
+
+/** Pone en marcha las descargas de JDownloader si están paradas. */
+async function arrancarDescargas() {
+  const jd = require('./jdownloader');
+  const { url } = await jd.ajustes();
+  if (!url) return false;
+  const estado = await jd.llamar(url, '/downloadcontroller/getCurrentState');
+  if (estado === 'RUNNING_STATE') return false;
+  await jd.llamar(url, '/downloadcontroller/start');
+  return true;
+}
+
 function arrancar() {
   if (reloj) return;
   reloj = setInterval(async () => {
@@ -535,6 +561,8 @@ function enviadosDe(paquetes, enlaces) {
 }
 
 module.exports = {
+  quitar,
+  arrancarDescargas,
   registrar,
   anotarTrabajo,
   revisar,

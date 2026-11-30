@@ -59,6 +59,14 @@ test('clipkeeper ve lo que está bajando (últimos 14 días) y no sin clave', as
     headers: { 'X-Api-Key': clave },
   });
   assert.equal(no.status, 404);
+  const q = await fetch(`${base}/quitar`, {
+    method: 'POST',
+    headers: { 'X-Api-Key': clave, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids: ['reciente'] }),
+  });
+  assert.deepEqual(await q.json(), { quitados: 1 });
+  const despues = await (await fetch(base, { headers: { 'X-Api-Key': clave } })).json();
+  assert.deepEqual(despues.paquetes, [], 'quitado de la lista (el registro sigue)');
 });
 
 test('un envío caducado recibe una última pasada: si JDownloader ya no lo tiene, se cierra', async t => {
@@ -152,8 +160,9 @@ test('con un gemelo en JDownloader (mismo nombre y carpeta), el caducado sin enl
   jd.ajustes = async () => ({ url: 'http://jd.test' });
   jd.llamar = async (_u, ruta) => {
     if (ruta === '/downloadsV2/queryPackages') return [{ uuid: 1, name: 'A', saveTo: '/o/A' }];
-    if (ruta === '/downloadsV2/queryLinks')
-      {return [{ url: 'https://x.example/2', status: '', finished: false }];}
+    if (ruta === '/downloadsV2/queryLinks') {
+      return [{ url: 'https://x.example/2', status: '', finished: false }];
+    }
     return [];
   };
   await paquetesJd.revisar();

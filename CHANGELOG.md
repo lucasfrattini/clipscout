@@ -1,5 +1,12 @@
 # Cambios
 
+## 2.33.0
+
+- C8: `POST /api/crew/v1/descargas/quitar` (`{ids}`) para «Quitar de la lista» en «En camino»; solo
+  el registro, nada del disco.
+- «Reintentar» pone en marcha las descargas de JDownloader si estaban paradas (con el botón
+  «Detener» puesto, lo reintentado no bajaba nunca).
+
 ## 2.32.2
 
 - Un envío con el mismo nombre y carpeta que otro que sigue en JDownloader se da por terminado

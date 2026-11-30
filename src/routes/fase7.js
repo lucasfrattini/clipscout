@@ -118,7 +118,7 @@ protocolo.get(
   manejar(async req => {
     if (req.query.revisar === '1') await paquetesJd.revisar().catch(() => {});
     const desde = Date.now() - 14 * 86400 * 1000;
-    const lista = (await paquetesJd.listar()).filter(p => (p.creado || 0) >= desde);
+    const lista = (await paquetesJd.listar()).filter(p => (p.creado || 0) >= desde && !p.quitado);
     return { paquetes: lista.map(resumenPaquete) };
   })
 );
@@ -132,8 +132,15 @@ protocolo.post(
       throw e;
     }
     paquetesJd.arrancar();
+    // Si JDownloader tiene la descarga parada (botón «Detener»), lo reintentado no bajaría nunca.
+    await paquetesJd.arrancarDescargas().catch(() => {});
     return r;
   })
+);
+/** «Quitar de la lista» (de «En camino»): `{ids}`. Solo el registro: nada se borra del disco. */
+protocolo.post(
+  '/descargas/quitar',
+  manejar(async req => ({ quitados: await paquetesJd.quitar((req.body || {}).ids) }))
 );
 
 router.use('/crew/v1', protocolo);

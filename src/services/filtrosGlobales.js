@@ -52,8 +52,9 @@ function descarte({ url = '', title = '', duracion = null } = {}) {
     Number.isFinite(d) &&
     d > 0 &&
     d < minSegundos
-  )
-    {return 'corto';}
+  ) {
+    return 'corto';
+  }
   return null;
 }
 
