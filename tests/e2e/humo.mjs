@@ -557,7 +557,8 @@ try {
   await pagina.locator('#ajustes-diagnostico .cs-diagnostico li').first().waitFor();
   const comprobaciones = await pagina.locator('#ajustes-diagnostico .cs-diagnostico li').count();
   if (comprobaciones < 5) throw new Error(`Diagnóstico: ${comprobaciones} comprobaciones`);
-  await pagina.locator('#ajustes-acerca .cs-salientes li').first().waitFor();
+  // Plegado (S13 de la estabilización): está en la página aunque no se vea hasta abrirlo.
+  await pagina.locator('#ajustes-acerca .cs-salientes li').first().waitFor({ state: 'attached' });
   if ((await pagina.locator('#ajustes-acerca .cs-salientes li').count()) !== 7) {
     throw new Error('«Qué sale de este equipo» no lista las 7 conexiones');
   }

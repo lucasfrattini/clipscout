@@ -2169,6 +2169,9 @@ export function createBuscarView(root) {
             rel: 'noopener noreferrer',
             tabindex: '-1',
             'aria-hidden': 'true',
+            // Fuera del orden de tabulación (el título es el mismo enlace), pero con nombre: un
+            // lector que lo encuentre igualmente sabe adónde lleva.
+            'aria-label': tituloFila,
           },
           children: [
             imagen,

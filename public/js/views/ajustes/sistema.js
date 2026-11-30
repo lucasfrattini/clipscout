@@ -568,9 +568,15 @@ export function tarjetaAcercaDe({ general, alCambiarVersiones }) {
       }),
       el('p', { className: 'field__hint', text: t('aj.version.buscar.hint') }),
       el('div', { className: 'ajustes-acciones', children: [comprobarAhora] }),
-      el('h4', { className: 'cs-subtitulo', text: t('aj.priv.titulo') }),
-      el('p', { className: 'field__hint', text: t('aj.priv.hint') }),
-      salientes,
+      // S13: plegado (siete fichas que alargaban Sistema más de 1.000 px en el teléfono).
+      el('details', {
+        className: 'ajustes-respaldos-anteriores',
+        children: [
+          el('summary', { text: t('aj.priv.titulo') }),
+          el('p', { className: 'field__hint', text: t('aj.priv.hint') }),
+          salientes,
+        ],
+      }),
       el('h4', { className: 'cs-subtitulo', text: t('aj.acerca.licenciaTitulo') }),
       el('p', { text: t('aj.acerca.licencia') }),
       el('ul', {

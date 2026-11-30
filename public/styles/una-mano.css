@@ -1465,12 +1465,14 @@ html:not(.cg-seleccionando) .buscar__casilla {
 /* CS-UX-016: en «Analizar enlace», las opciones en una línea (la ayuda con el ratón o en el título)
    y el botón pegado abajo, al alcance del pulgar. */
 @media (max-width: 768px) {
-  .video__pie {
-    position: sticky;
-    bottom: calc(var(--cg-ocupa-abajo, 0px) + 8px);
-    z-index: 5;
-    padding: 8px 0;
-    background: var(--cg-fondo);
+  /* Menores del recorrido: pegado abajo tapaba las opciones. Ahora va justo debajo de las
+     direcciones (a la vista sin desplazar) y las opciones, que son opcionales, después. */
+  #view-video form.grid > .video__pie {
+    order: 1;
+    padding: 0;
+  }
+  #view-video form.grid > .grid--3 {
+    order: 2;
   }
   #view-video .switch__hint {
     display: none;
@@ -1636,4 +1638,33 @@ html:not(.cg-seleccionando) .buscar__casilla {
   align-items: center;
   cursor: pointer;
   color: var(--cg-tenue);
+}
+
+/* Menores del recorrido (Explorar en el teléfono): con un solo paso a la vista, su línea hacia el
+   siguiente se salía por la derecha; el texto del selector pisaba la flecha; y las flechas del
+   rango de páginas medían 20 × 20. */
+@media (max-width: 768px) {
+  .steps-rail .step::before,
+  .steps-rail .step::after {
+    display: none;
+  }
+}
+select.input {
+  padding-right: 36px;
+  text-overflow: ellipsis;
+}
+.range-pill__nav-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+}
+/* zona de toque de 44 px sin agrandar el dibujo */
+.range-pill__nav-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+.range-pill__input {
+  min-height: 36px;
 }
