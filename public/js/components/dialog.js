@@ -307,23 +307,25 @@ export function chooseDialog({ titleKey, labelKey, labelParams, opciones, nuevaK
 }
 
 /**
- * Carpeta de descarga en dos pasos: primero QUÉ es (actriz, actor, artista, categoría, etiqueta)
+ * Carpeta de descarga en dos pasos: primero QUÉ es (actriz, artista, categoría, etiqueta)
  * y luego el NOMBRE (con los que ya existen de ese tipo para tocar). La carpeta se monta sola:
  * People/<nombre>, Categories/<nombre> o Unsorted/<nombre>, y lleva la «regla» para que clipkeeper
  * catalogue lo que llegue. Devuelve { carpeta, regla } o null si se cancela.
  *
  * `existentes`: carpetas que ya hay (p. ej. «People/Ana»); `catalogo`: personas y etiquetas de
- * clipkeeper, tengan carpeta o no; `ultima`: la última elegida.
+ * clipkeeper, tengan carpeta o no; `ultima`: la última elegida; `sugerido`: el nombre con el que se
+ * rellena el paso 2 (lo buscado), para no tener que volver a escribirlo.
  */
 export function carpetaDialog({
   existentes = [],
   catalogo = {},
   ultima = null,
   conPreguntar = false,
+  sugerido = '',
 } = {}) {
   const TIPOS = [
     { valor: 'actriz', raiz: 'People' },
-    { valor: 'actor', raiz: 'People' },
+    // «actor» no se ofrece (Lucas no usa ese rol; clipkeeper tampoco lo ofrece desde 0.55).
     { valor: 'artista', raiz: 'People' },
     { valor: 'categoria', raiz: 'Categories' },
     { valor: 'etiqueta', raiz: 'Unsorted' },
@@ -390,9 +392,10 @@ export function carpetaDialog({
         volver.hidden = false;
         aceptar.hidden = false;
         texto.textContent = t('carpeta.nombre', { tipo: t(`carpeta.tipo.${tipo}`).toLowerCase() });
-        nombre.value = '';
+        nombre.value = String(sugerido || '').trim();
         pintarLista();
         nombre.focus();
+        nombre.select();
       };
 
       for (const x of TIPOS) {

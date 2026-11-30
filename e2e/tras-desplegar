@@ -157,7 +157,7 @@ async function main() {
     process.env.PLAYWRIGHT,
     path.join(__dirname, '..', 'node_modules', 'playwright', 'index.mjs'),
     path.join(__dirname, '.pw', 'node_modules', 'playwright', 'index.mjs'),
-  ].find((p) => p && fs.existsSync(p));
+  ].find(p => p && fs.existsSync(p));
   const { chromium, devices } = await import(
     candidatoPw ? require('url').pathToFileURL(candidatoPw).href : 'playwright'
   );

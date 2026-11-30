@@ -1,5 +1,14 @@
 # Cambios
 
+## 2.35.1
+
+Lo que destapó el recorrido entre las cuatro apps.
+
+- «¿Dónde lo guardo?»: ya no ofrece «Actor», y el nombre viene relleno con lo buscado (y seleccionado).
+- Las instancias de prueba (e2e) ya no heredan el `.env` real del repo (`CLIPSCOUT_ENV=/dev/null`).
+- `e2e/tras-desplegar` encuentra Playwright en `e2e/.pw` y solo marca claves i18n reales.
+- `desplegar.sh` corre también el recorrido entre apps si está.
+
 ## 2.35.0
 
 Estabilización 2: recorridos de punta a punta y despliegue que se bloquea si fallan.

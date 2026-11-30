@@ -4,7 +4,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-require('dotenv').config();
+// CLIPSCOUT_ENV: otro fichero de entorno. Las instancias de prueba (e2e) lo ponen a /dev/null para no
+// heredar el .env real del repo (con su JDownloader, claves y rutas de verdad).
+require('dotenv').config(process.env.CLIPSCOUT_ENV ? { path: process.env.CLIPSCOUT_ENV } : {});
 
 /**
  * Configuración central de clipscout.

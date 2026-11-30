@@ -28,6 +28,8 @@ export function entornoInstancia({ puerto, datos, host = '127.0.0.1', extra = {}
   return Object.assign(env, {
     // Como en producción: los errores sin traza (es lo que ve quien la usa).
     NODE_ENV: 'production',
+    // Sin el .env real del repo: una instancia de prueba no hereda JDownloader, claves ni rutas.
+    CLIPSCOUT_ENV: '/dev/null',
     PORT: String(puerto),
     HOST: host,
     DATA_DIR: datos,

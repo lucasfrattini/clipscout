@@ -100,6 +100,18 @@ timeout 600 e2e/correr || no_se_despliega "Fallan los recorridos de punta a punt
 ok "Recorridos de punta a punta"
 
 FECHA="$(date +%Y%m%d-%H%M%S)"
+# Recorrido ENTRE las cuatro apps (~/projects/clipgeist-pruebas), con el código de main de todas: una
+# app puede pasar sus pruebas y romper a otra (conexiones, avisos, papelera común, exportaciones).
+ENTRE_APPS="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../clipgeist-pruebas/correr"
+if [ -x "$ENTRE_APPS" ]; then
+  echo "-- recorrido entre las cuatro apps"
+  timeout 1400 "$ENTRE_APPS" >/tmp/clipgeist-entre-apps.log 2>&1 \
+    || { tail -25 /tmp/clipgeist-entre-apps.log; no_se_despliega "falla el recorrido entre apps (registro en /tmp/clipgeist-entre-apps.log)"; }
+  echo "  ✓ recorrido entre apps"
+else
+  echo "  · sin recorrido entre apps (no está $ENTRE_APPS)"
+fi
+
 if [[ $SIMULAR -eq 1 ]]; then
   paso "3. Copia de seguridad de los datos"
   haria "mirar en $URL que no haya ninguna búsqueda en curso (GET /api/buscar/cola, con la clave)"

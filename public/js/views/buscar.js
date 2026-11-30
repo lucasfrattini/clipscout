@@ -1144,7 +1144,7 @@ export function createBuscarView(root) {
     attrs: { type: 'button' },
     on: {
       click: async () => {
-        const r = await jd.nuevaCarpeta();
+        const r = await jd.nuevaCarpeta(ultimaBusqueda || entrada.value.trim());
         if (!r) return;
         if (r.preguntar) {
           destinoFijo = null;

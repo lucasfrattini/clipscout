@@ -20,21 +20,23 @@ export function createJdEnvio({ visibles, origen = () => '' }) {
   let personas = []; // personas de clipkeeper con alias y su carpeta (C1, fase 7)
 
   /** Carpeta en dos pasos (qué es → nombre); ver carpetaDialog. */
-  function elegirCarpeta() {
+  function elegirCarpeta(sugerido = '') {
     return carpetaDialog({
       existentes: (destinos || []).map(d => d.carpeta),
       catalogo,
       ultima,
+      sugerido,
     });
   }
 
   /** Para fijar la carpeta de toda una lista («Descargar en»): lo mismo, más «Preguntar cada vez». */
-  function nuevaCarpeta() {
+  function nuevaCarpeta(sugerido = '') {
     return carpetaDialog({
       existentes: (destinos || []).map(d => d.carpeta),
       catalogo,
       ultima,
       conPreguntar: true,
+      sugerido,
     });
   }
 
@@ -44,7 +46,7 @@ export function createJdEnvio({ visibles, origen = () => '' }) {
     { carpeta, regla = null, titulos = [], duraciones = [], termino = '' } = {}
   ) {
     if (links.length === 0) return null;
-    const elegido = carpeta !== undefined ? { carpeta, regla } : await elegirCarpeta();
+    const elegido = carpeta !== undefined ? { carpeta, regla } : await elegirCarpeta(termino);
     if (elegido === null) return null;
     ultima = elegido.carpeta.replace(/^\/+|\/+$/g, '');
     try {
