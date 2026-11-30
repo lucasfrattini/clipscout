@@ -1060,6 +1060,12 @@ export const es = {
   'aj.paq.faltan.varios': '{n} no llegaron a entrar en JDownloader',
   'aj.paq.sinDirecto.uno': '1 sin fichero que mandar',
   'aj.paq.sinDirecto.varios': '{n} sin fichero que mandar',
+  'aj.paq.escaneoError.carpeta_no_existe':
+    'clipkeeper no encuentra la carpeta «{carpeta}» en la biblioteca: no lo añadirá solo; escanéala desde clipkeeper si los ficheros están en otro sitio',
+  'aj.paq.escaneoError.no_encontrado':
+    'clipkeeper no tiene la biblioteca elegida en Ajustes → Descargas (o es una versión que no escanea carpetas)',
+  'aj.paq.escaneoError.fuera_de_biblioteca':
+    'la carpeta queda fuera de la biblioteca de clipkeeper',
   'aj.paq.escaneado': 'avisado a clipkeeper',
   'aj.paq.reintentar': 'Reintentar fallidos',
   'aj.paq.reintentado.uno': '1 ficha mandada otra vez como fichero directo',

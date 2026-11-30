@@ -145,15 +145,50 @@ function vigilable(p, ahora = Date.now()) {
  * subcarpeta relativa a la de descargas de JDownloader, que es la raíz de la biblioteca elegida
  * en Ajustes → JDownloader. Sin clipkeeper conectado no se hace nada (ni se reintenta).
  */
-async function avisarClipkeeper(p) {
+async function avisarClipkeeper(p, enEstaPasada = new Map()) {
   const crew = require('./crew');
-  const r = await crew.escanearClipkeeper({ bibliotecaId: p.biblioteca, carpeta: p.carpeta || '' });
+  // S9: dos envíos a la misma carpeta (gemelos) comparten la respuesta de esta pasada: una sola
+  // petición y, si falla, una sola línea en el registro.
+  const clave = `${p.biblioteca}\u0000${p.carpeta || ''}`;
+  const repetida = enEstaPasada.has(clave);
+  if (!repetida) {
+    enEstaPasada.set(
+      clave,
+      await crew.escanearClipkeeper({ bibliotecaId: p.biblioteca, carpeta: p.carpeta || '' })
+    );
+  }
+  const r = enEstaPasada.get(clave);
   if (!r.conectado) p.sinClipkeeper = true;
   else if (r.ok) p.escaneado = Date.now();
-  else {
+  else if (r.definitivo) {
+    // No se reintenta: clipkeeper ha dicho que no puede (carpeta o biblioteca que no existe).
+    p.avisos = config.jd.avisosClipkeeper;
+    p.escaneoError = { codigo: r.codigo, cuando: Date.now() };
+    if (!repetida) {
+      logger.warn(
+        `clipkeeper no escanea «${p.carpeta || '/'}» (biblioteca ${p.biblioteca}): ${textoEscaneo(r.codigo)} No se reintenta.`
+      );
+    }
+  } else {
     p.avisos = (p.avisos || 0) + 1;
-    logger.warn(`clipkeeper no pudo escanear «${p.carpeta}»: ${r.error}`);
+    if (!repetida) {
+      logger.warn(
+        `clipkeeper no pudo escanear «${p.carpeta || '/'}»: ${r.error} (intento ${p.avisos} de ${config.jd.avisosClipkeeper})`
+      );
+    }
   }
+}
+
+/** Frase del registro para un `codigo` de /escanear de clipkeeper (la pantalla usa la suya). */
+function textoEscaneo(codigo) {
+  return (
+    {
+      carpeta_no_existe: 'esa carpeta no existe en la biblioteca.',
+      no_encontrado:
+        'la biblioteca no existe (o ese clipkeeper no sabe escanear carpetas): revisa Ajustes → Descargas.',
+      fuera_de_biblioteca: 'la carpeta queda fuera de la biblioteca.',
+    }[codigo] || `respondió «${codigo}».`
+  );
 }
 
 /** Apunta un envío. Devuelve su id. */
@@ -353,6 +388,7 @@ async function revisar({ soloId = null, forzar = false } = {}) {
     .llamar(jdUrl, '/linkgrabberv2/queryPackages', [{ saveTo: true, childCount: true }])
     .catch(() => []);
   const cambios = new Map();
+  const escaneos = new Map(); // carpeta → respuesta de clipkeeper en esta pasada (S9)
   let sustituidas = 0;
   for (const p0 of objetivo) {
     const p = structuredClone(p0);
@@ -486,7 +522,7 @@ async function revisar({ soloId = null, forzar = false } = {}) {
     p.contadores = conservarCuentas(r, p.contadores);
     p.revisado = ahora;
     if (r.estado === 'terminado' && !p.terminadoEn) p.terminadoEn = ahora;
-    if (faltaAviso(p)) await avisarClipkeeper(p);
+    if (faltaAviso(p)) await avisarClipkeeper(p, escaneos);
     cambios.set(p.id, p);
   }
   await almacen.cambiar(d => {

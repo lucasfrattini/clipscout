@@ -18,6 +18,8 @@ import {
 } from '../unaMano.js';
 import { comprobarAvisos, marcarLeidos, textoAviso } from '../avisos.js';
 
+const ERRORES_ESCANEO = new Set(['carpeta_no_existe', 'no_encontrado', 'fuera_de_biblioteca']);
+
 const confirmarIrreversible = opciones =>
   window.cgConfirmar({ peligro: true, mantener: true, ...opciones });
 
@@ -300,6 +302,13 @@ export function createActividadView(raiz) {
       p.sinDirecto ? tp('aj.paq.sinDirecto', p.sinDirecto) : null,
       p.faltan ? tp('aj.paq.faltan', p.faltan) : null,
       p.escaneado ? t('aj.paq.escaneado') : null,
+      // S9: clipkeeper no pudo escanear la carpeta (definitivo): dicho una vez, con el motivo
+      p.escaneoError
+        ? t(
+            `aj.paq.escaneoError.${ERRORES_ESCANEO.has(p.escaneoError) ? p.escaneoError : 'no_encontrado'}`,
+            { carpeta: p.carpeta }
+          )
+        : null,
       // S2: un error del que ya no se sabe nada, dicho; si se sabe, la lista va debajo.
       p.estado === 'error' && !fallanLista.length ? t('aj.paq.sinDetalle') : null,
     ].filter(Boolean);

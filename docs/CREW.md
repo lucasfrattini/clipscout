@@ -294,8 +294,13 @@ X-Api-Key: <clave de clipkeeper>
 ```
 
 - Sin clipkeeper conectado no se llama (ni se reintenta).
-- Si clipkeeper no responde, se reintenta en las siguientes revisiones (como mucho
-  `JD_AVISOS_CLIPKEEPER` veces).
+- `202` (también `{"encolado": false, "motivo": "ya_catalogado"}`) o `200`: hecho.
+- `404` (`carpeta_no_existe`, `no_encontrado`) y `400` (carpeta fuera de la biblioteca) son
+  definitivos: no se reintentan; se apunta el motivo en el paquete (Actividad → Descargas, «⋯») y
+  queda una sola línea en el registro (desde 2.34).
+- Si clipkeeper no responde (o contesta 5xx), se reintenta en las siguientes revisiones (como
+  mucho `JD_AVISOS_CLIPKEEPER` veces).
+- Varios paquetes a la misma carpeta en una misma revisión hacen una sola petición.
 - `carpeta` puede ir vacía si el paquete se descargó en la raíz de la carpeta de JDownloader.
 
 ### Autoconexión por entorno (instalación conjunta)

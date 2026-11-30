@@ -801,10 +801,26 @@ async function escanearClipkeeper({ bibliotecaId, carpeta = '' }) {
       headers: { 'X-Api-Key': destino.api_key, 'Content-Type': 'application/json' },
       body: JSON.stringify({ biblioteca_id: bibliotecaId, carpeta }),
     });
-    if (r.status !== 202 && r.status !== 200) {
-      return { conectado: true, ok: false, error: `clipkeeper respondió ${r.status}` };
+    if (r.status === 202 || r.status === 200) return { conectado: true, ok: true };
+    // S9: 404 y 400 son respuestas definitivas (CREW.md): no se reintentan. Antes se repetía la
+    // petición en cada revisión (20 veces en un minuto, «clipkeeper respondió 404»).
+    let cuerpo = null;
+    try {
+      cuerpo = await r.json();
+    } catch {
+      cuerpo = null;
     }
-    return { conectado: true, ok: true };
+    const codigo = cuerpo?.codigo || '';
+    if (r.status === 404 || r.status === 400) {
+      return {
+        conectado: true,
+        ok: false,
+        definitivo: true,
+        codigo: codigo || (r.status === 400 ? 'fuera_de_biblioteca' : 'no_encontrado'),
+        status: r.status,
+      };
+    }
+    return { conectado: true, ok: false, error: `clipkeeper respondió ${r.status}` };
   } catch {
     return { conectado: true, ok: false, error: 'clipkeeper no responde.' };
   }

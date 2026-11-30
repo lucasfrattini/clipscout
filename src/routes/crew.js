@@ -499,6 +499,7 @@ router.get(
       faltanLista: (p.faltan || []).slice(0, 20),
       fallanLista: (p.fallan || []).slice(0, 20),
       escaneado: p.escaneado || null,
+      escaneoError: p.escaneoError?.codigo || null,
     }));
     return { paquetes, error };
   })

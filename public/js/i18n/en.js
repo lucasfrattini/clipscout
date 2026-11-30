@@ -1054,6 +1054,11 @@ export const en = {
   'aj.paq.faltan.varios': '{n} never got into JDownloader',
   'aj.paq.sinDirecto.uno': '1 with no file to send',
   'aj.paq.sinDirecto.varios': '{n} with no file to send',
+  'aj.paq.escaneoError.carpeta_no_existe':
+    'clipkeeper cannot find the folder «{carpeta}» in the library: it will not add it by itself; scan it from clipkeeper if the files are elsewhere',
+  'aj.paq.escaneoError.no_encontrado':
+    'clipkeeper does not have the library chosen in Settings → Downloads (or it is a version that cannot scan folders)',
+  'aj.paq.escaneoError.fuera_de_biblioteca': 'the folder is outside the clipkeeper library',
   'aj.paq.escaneado': 'clipkeeper notified',
   'aj.paq.reintentar': 'Retry failed',
   'aj.paq.reintentado.uno': '1 page re-sent as direct file',
