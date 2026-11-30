@@ -1684,7 +1684,16 @@ export function createBuscarView(root) {
       if (!resp.ok) throw new Error(r.error || `HTTP ${resp.status}`);
     } catch (error) {
       toast(textoError(error), 'error', 6000);
-      terminar();
+      // No llegó a arrancar (disco lleno, cola llena…): nada de «Buscando…» con el indicador
+      // girando para siempre. Vuelve a la pantalla de inicio con lo escrito.
+      soltar();
+      trabajo = null;
+      reiniciar();
+      ultimaBusqueda = '';
+      zonaResultados.hidden = true;
+      zonaInicio.hidden = false;
+      pintarInicio();
+      pintarLimpiar();
       return;
     }
     conectar(r.id, 0);
