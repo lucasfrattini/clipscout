@@ -199,6 +199,7 @@ const TEXTOS = {
       pierde: 'No te enterarás de las versiones nuevas hasta que vuelva.',
       arreglo: 'No hace falta hacer nada: se vuelve a mirar solo cada día.',
       desactivado: 'Apagado en Ajustes → Sistema → Acerca de.',
+      unaVezAlDia: 'Se mira una vez al día; aún no ha tocado.',
       accion: 'Abrir «Acerca de»',
     },
     disco: {
@@ -318,6 +319,7 @@ const TEXTOS = {
       pierde: 'You will not hear about new versions until it is back.',
       arreglo: 'Nothing to do: it is checked again every day.',
       desactivado: 'Turned off in Settings → System → About.',
+      unaVezAlDia: 'Checked once a day; not yet.',
       accion: 'Open “About”',
     },
     disco: {
@@ -394,13 +396,16 @@ function anotarFallo(id, error) {
   e.motivo = motivo;
   e.tecnico = tecnico;
   const nombre = NOMBRE_ERROR[id] || id;
-  erroresGuardados.anotar({
-    origen: 'servicio',
-    donde: id,
-    mensaje: `${nombre}: ${TEXTOS.es.motivo[motivo].toLowerCase()}`,
-    mensajeEn: `${nombre}: ${TEXTOS.en.motivo[motivo].toLowerCase()}`,
-    detalle: tecnico,
-  });
+  // ACT-1: que clipgeist.com no conteste «no molesta»: se ve en Servicios, no en Errores recientes.
+  if (id !== 'actualizaciones') {
+    erroresGuardados.anotar({
+      origen: 'servicio',
+      donde: id,
+      mensaje: `${nombre}: ${TEXTOS.es.motivo[motivo].toLowerCase()}`,
+      mensajeEn: `${nombre}: ${TEXTOS.en.motivo[motivo].toLowerCase()}`,
+      detalle: tecnico,
+    });
+  }
   cargar().catch(() => {});
   programarGuardado();
 }
@@ -680,6 +685,23 @@ async function describirActualizaciones(idioma) {
   if (!(await act.activo().catch(() => true))) {
     return { ...base, estado: 'desactivado', detalle: t.desactivado };
   }
+  // Sin nada apuntado (antes de 2.36, o recién instalada): lo que guardó la última consulta diaria.
+  const e = entrada('actualizaciones');
+  if (!e.ultimo_ok && !e.ultimo_error) {
+    const guardado = await act.estado().catch(() => null);
+    if (guardado?.comprobado) {
+      if (guardado.error) {
+        e.ultimo_error = guardado.comprobado;
+        e.desde_fallo = guardado.comprobado;
+        e.motivo = motivoDe(
+          { tiempo: 'Timeout', sin_red: 'fetch failed' }[guardado.error] || guardado.error
+        );
+      } else e.ultimo_ok = guardado.comprobado;
+    }
+  }
+  if (!e.ultimo_ok && !e.ultimo_error) {
+    return { ...base, estado: 'ok', detalle: t.unaVezAlDia };
+  }
   return {
     ...segunLoApuntado('actualizaciones', base, idioma),
     que_se_pierde: t.pierde,
@@ -860,7 +882,15 @@ function arrancar() {
     try {
       const { servicios } = await listar();
       for (const s of servicios) {
-        if (s.estado === 'comprobando' && !s.ultimo_ok && !s.ultimo_error) probarEnFondo(s.id);
+        // La web de versiones, no: se consulta como mucho una vez al día (ACT-1), por su cuenta.
+        if (
+          s.estado === 'comprobando' &&
+          !s.ultimo_ok &&
+          !s.ultimo_error &&
+          s.id !== 'actualizaciones'
+        ) {
+          probarEnFondo(s.id);
+        }
       }
     } catch {
       // nada: la pantalla dirá «comprobando» hasta que se use
