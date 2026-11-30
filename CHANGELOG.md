@@ -1,5 +1,11 @@
 # Cambios
 
+## 2.32.1
+
+- Los envíos a JDownloader que pasan la ventana de vigilancia (6 h) sin cerrarse reciben una última
+  revisión (sin reenviar nada ni avisar): si JDownloader ya no los tiene, quedan terminados o
+  incompletos en vez de «enviado» para siempre (así «En camino» de clipkeeper no los cuenta).
+
 ## 2.32.0
 
 - Lo que se manda a JDownloader llega limpio: fuera los avances (previews, trailers, teasers) y lo

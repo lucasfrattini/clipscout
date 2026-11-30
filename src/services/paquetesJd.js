@@ -106,8 +106,18 @@ function faltaAviso(p) {
   );
 }
 
+/** Pasada la ventana de vigilancia sin cerrarse: se le da una última revisión (sin reenviar
+ *  nada) para que no quede «enviado» para siempre si JDownloader ya lo quitó de su lista. */
+function caducado(p, ahora = Date.now()) {
+  return !FINALES.has(p.estado) && ahora - p.creado >= config.jd.vigilarMaxMs;
+}
+
 function vigilable(p, ahora = Date.now()) {
-  return (!FINALES.has(p.estado) && ahora - p.creado < config.jd.vigilarMaxMs) || faltaAviso(p);
+  return (
+    (!FINALES.has(p.estado) && ahora - p.creado < config.jd.vigilarMaxMs) ||
+    (caducado(p, ahora) && !p.ultimaPasada) ||
+    faltaAviso(p)
+  );
 }
 
 /**
@@ -328,6 +338,12 @@ async function revisar({ soloId = null, forzar = false } = {}) {
     const p = structuredClone(p0);
     // «Reintentar» vuelve a intentar también las fichas que JDownloader nunca llegó a ver.
     if (forzar) p.rescatado = null;
+    // Última pasada de uno caducado: solo mirar, nada de sustituir ni rescatar (eso es «Reintentar»).
+    const ultima = !forzar && caducado(p, ahora);
+    if (ultima) {
+      p.ultimaPasada = ahora;
+      p.rescatado = p.rescatado || ahora;
+    }
     const coinciden = (Array.isArray(paquetesJd) ? paquetesJd : []).filter(
       k => k.name === p.nombre && (!p.destino || k.saveTo === p.destino)
     );
@@ -377,7 +393,7 @@ async function revisar({ soloId = null, forzar = false } = {}) {
         .filter(l => l.availability === 'OFFLINE' && l.enabled !== false)
         .map(l => ({ ...l, lista: 'capturador' })),
     ].map(l => ({ ...l, ficha: fichaDe(p, l) }));
-    const listos = caidosParaSustituir(p, caidos, { forzar });
+    const listos = ultima ? [] : caidosParaSustituir(p, caidos, { forzar });
     if (listos.length > 0) {
       try {
         sustituidas += await sustituir(jdUrl, p, listos, { forzar, autostart });
@@ -430,7 +446,7 @@ async function revisar({ soloId = null, forzar = false } = {}) {
       error: 'paquete_fallido',
       incompleto: 'paquete_incompleto',
     }[r.estado];
-    if (r.estado !== p.estado && tipoAviso) {
+    if (r.estado !== p.estado && tipoAviso && !ultima) {
       require('./avisos').anotar(tipoAviso, {
         nombre: p.nombre,
         carpeta: p.carpeta || '',

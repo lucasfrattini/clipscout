@@ -60,3 +60,51 @@ test('clipkeeper ve lo que está bajando (últimos 14 días) y no sin clave', as
   });
   assert.equal(no.status, 404);
 });
+
+test('un envío caducado recibe una última pasada: si JDownloader ya no lo tiene, se cierra', async t => {
+  const jd = require('../src/services/jdownloader');
+  const paquetesJd = require('../src/services/paquetesJd');
+  const archivo = path.join(dir, 'jd-paquetes.json');
+  const antes = { a: jd.ajustes, l: jd.llamar };
+  const viejo = Date.now() - 3 * 86400000;
+  const base = {
+    fichas: ['https://x.example/v/1'],
+    jobIds: [],
+    directos: {},
+    destino: null,
+    biblioteca: null,
+  };
+  fs.writeFileSync(
+    archivo,
+    JSON.stringify({
+      paquetes: [
+        {
+          ...base,
+          id: 'v1',
+          nombre: 'Viejo',
+          estado: 'enviado',
+          creado: viejo,
+          hostsVistos: ['x.example'],
+        },
+      ],
+    })
+  );
+  t.after(() => {
+    jd.ajustes = antes.a;
+    jd.llamar = antes.l;
+  });
+  jd.ajustes = async () => ({ url: 'http://jd.test' });
+  const llamadas = [];
+  jd.llamar = async (_u, ruta) => {
+    llamadas.push(ruta);
+    return [];
+  };
+  await paquetesJd.revisar();
+  const [p] = JSON.parse(fs.readFileSync(archivo, 'utf8')).paquetes;
+  assert.equal(p.estado, 'terminado');
+  assert.ok(p.ultimaPasada);
+  assert.ok(!llamadas.some(r => /add|remove|move/i.test(r)), 'no reenvía nada');
+  llamadas.length = 0;
+  await paquetesJd.revisar();
+  assert.equal(llamadas.length, 0, 'ya no se vuelve a mirar');
+});
