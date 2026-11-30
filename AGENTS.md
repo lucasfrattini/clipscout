@@ -12,8 +12,14 @@ Read [docs/SPEC.md](docs/SPEC.md) first, then [docs/ARCHITECTURE.md](docs/ARCHIT
 
 ```bash
 npm run check                  # lint + format + tests
-docker compose up -d --build   # front-end files are baked into the image
+npm run e2e                    # end-to-end walkthroughs in Chromium (e2e/correr, < 10 min)
+./desplegar.sh --simular       # what a deploy would do (checks + all tests)
 ```
+
+**Deploying: `./desplegar.sh` is the ONLY way** (never `docker compose up -d --build` by hand). It
+blocks if unit tests, lint, format or `e2e/correr` fail, backs up `data/` first, keeps the previous
+image as `clipscout:anterior` (`./desplegar.sh --volver`) and checks the live instance read-only
+(`e2e/tras-desplegar`). A screen or flow that changes needs its walkthrough in `e2e/recorridos/`.
 
 ## Rules
 

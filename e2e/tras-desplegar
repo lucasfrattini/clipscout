@@ -1,0 +1,257 @@
+#!/usr/bin/env node
+'use strict';
+/*
+ * Comprobación tras desplegar, en SOLO LECTURA, contra la instancia de verdad (desplegar.sh,
+ * paso 6). Con la clave de administración (leída del fichero de datos o del .env; nunca se
+ * imprime) hace solo GET a las rutas principales de la API y carga las pantallas principales en
+ * Chromium (iPhone 13) con la auditoría de pantalla, cortando en el navegador toda petición que
+ * no sea GET/HEAD. No crea sesión (la clave va por cabecera), ni crea, mueve o borra nada.
+ * Las capturas salen con las imágenes difuminadas (son datos de quien la usa).
+ *
+ *   e2e/tras-desplegar --url http://127.0.0.1:3001 --datos ./data
+ *   e2e/tras-desplegar --url … --datos … --env ./.env --salida /tmp/capturas
+ *
+ * Sale con 0 si todo está bien; si no, ≠ 0 y la lista de lo que falló.
+ */
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const RUTAS_API = [
+  '/api/health',
+  '/api/auth/estado',
+  '/api/crew/v1/status',
+  '/api/ajustes/general',
+  '/api/ajustes/busqueda',
+  '/api/ajustes/sitios',
+  '/api/ajustes/jdownloader',
+  '/api/ajustes/jdownloader/paquetes',
+  '/api/ajustes/programadas',
+  '/api/ajustes/conexiones',
+  '/api/ajustes/respaldos',
+  '/api/avisos',
+  '/api/diagnostico',
+  '/api/disco',
+  '/api/salud',
+  '/api/buscar/sitios',
+  '/api/buscar/cola',
+  '/api/buscar/historial',
+  '/api/buscar/actual',
+  '/api/profiles',
+  '/api/seguidas',
+  '/api/actualizaciones',
+];
+
+const PANTALLAS = [
+  ['buscar', '#/buscar', '.buscar__entrada'],
+  ['actividad-busquedas', '#/actividad/busquedas', 'cg-chips.actividad__pestanas'],
+  ['actividad-descargas', '#/actividad/descargas', 'cg-chips.actividad__pestanas'],
+  ['actividad-programadas', '#/actividad/programadas', 'cg-chips.actividad__pestanas'],
+  ['actividad-avisos', '#/actividad/avisos', 'cg-chips.actividad__pestanas'],
+  ['explorar', '#/explorer', '#explorer-searchUrl'],
+  ['analizar', '#/video', '#video-url'],
+  ['ajustes', '#/ajustes', '.cs-ajustes-indice a'],
+  [
+    'ajustes-busqueda',
+    '#/ajustes/busqueda',
+    '#view-ajustes :is(.cc-ajustes-panel, .card, .cs-sitio)',
+  ],
+  [
+    'ajustes-descargas',
+    '#/ajustes/descargas',
+    '#view-ajustes :is(.cc-ajustes-panel, .card, .cs-sitio)',
+  ],
+  [
+    'ajustes-clipgeist',
+    '#/ajustes/clipgeist',
+    '#view-ajustes :is(.cc-ajustes-panel, .card, .cs-sitio)',
+  ],
+  ['ajustes-sistema', '#/ajustes/sistema', '#ajustes-diagnostico'],
+];
+
+// Las capturas no enseñan los datos: imágenes, vídeos y fondos difuminados.
+const DIFUMINAR =
+  'img, video, canvas, [style*="url("], .buscar__imagen { filter: blur(14px) !important; }';
+
+/** Por CSSOM (una <style> en línea la bloquea la CSP de la app y ensucia la consola). */
+const difuminar = pagina =>
+  pagina
+    .evaluate(css => {
+      if (window.__difuminado) return;
+      const hoja = new CSSStyleSheet();
+      hoja.replaceSync(css);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, hoja];
+      window.__difuminado = true;
+    }, DIFUMINAR)
+    .catch(() => {});
+
+function opciones(argv) {
+  const o = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    const v = () => argv[++i];
+    if (a === '--url') o.url = v().replace(/\/+$/, '');
+    else if (a === '--datos') o.datos = path.resolve(v());
+    else if (a === '--env') o.env = path.resolve(v());
+    else if (a === '--salida') o.salida = path.resolve(v());
+    else throw new Error(`opción desconocida: ${a}`);
+  }
+  if (!o.url || !o.datos) throw new Error('hacen falta --url y --datos');
+  return o;
+}
+
+/** La clave de administración: CLIPGEIST_CLAVE del .env (manda) o `api_key` de crew.json. */
+function leerClave({ datos, env }) {
+  if (env && fs.existsSync(env)) {
+    const linea = fs
+      .readFileSync(env, 'utf8')
+      .split('\n')
+      .find(l => /^\s*CLIPGEIST_CLAVE\s*=/.test(l));
+    const valor = linea
+      ?.split('=')
+      .slice(1)
+      .join('=')
+      .trim()
+      .replace(/^["']|["']$/g, '');
+    if (valor) return valor;
+  }
+  const crew = path.join(datos, 'crew.json');
+  const clave = JSON.parse(fs.readFileSync(crew, 'utf8')).api_key;
+  if (!clave) throw new Error(`no hay clave de administración en ${crew}`);
+  return clave;
+}
+
+async function main() {
+  const o = opciones(process.argv.slice(2));
+  const clave = leerClave(o);
+  const fallos = [];
+  const tope = setTimeout(() => {
+    console.error('tras-desplegar: tiempo agotado (3 min)');
+    process.exit(2);
+  }, 180000);
+
+  // 1. La API, solo GET.
+  for (const ruta of RUTAS_API) {
+    try {
+      const r = await fetch(`${o.url}${ruta}`, {
+        headers: { 'X-Api-Key': clave },
+        signal: AbortSignal.timeout(15000),
+      });
+      const tipo = r.headers.get('content-type') || '';
+      if (r.status !== 200) fallos.push(`GET ${ruta} → ${r.status}`);
+      else if (tipo.includes('json')) await r.json();
+      else fallos.push(`GET ${ruta} → no es JSON (${tipo})`);
+    } catch (error) {
+      fallos.push(
+        `GET ${ruta} → ${error.name === 'TimeoutError' ? 'sin respuesta en 15 s' : error.message}`
+      );
+    }
+  }
+  console.log(`· API: ${RUTAS_API.length - fallos.length} de ${RUTAS_API.length} rutas bien`);
+
+  // 2. Las pantallas en un iPhone 13, sin poder cambiar nada.
+  const { chromium, devices } = await import(process.env.PLAYWRIGHT || 'playwright');
+  const { crearAuditor } = await import('./lib/auditoria.mjs');
+  const salida = o.salida || fs.mkdtempSync(path.join(os.tmpdir(), 'clipscout-tras-desplegar-'));
+  fs.mkdirSync(salida, { recursive: true });
+  // Una pasada por las pantallas; si un cron mata Chromium a mitad (pasa en este servidor), se
+  // repite UNA vez y se dice.
+  const cortadas = [];
+  async function pasada() {
+    const fallosPasada = [];
+    const navegador = await chromium.launch();
+    try {
+      const contexto = await navegador.newContext({ ...devices['iPhone 13'], locale: 'es-ES' });
+      // Ni aviso legal ni guía encima (solo cookies del navegador de prueba: nada en el servidor).
+      await contexto.addCookies(
+        ['cs-aviso-uso', 'cg-guia-clipscout'].map(name => ({ name, value: '1', url: o.url }))
+      );
+      await contexto.route('**/*', route => {
+        const req = route.request();
+        if (!['GET', 'HEAD'].includes(req.method())) {
+          cortadas.push(`${req.method()} ${new URL(req.url()).pathname}`);
+          return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+        }
+        if (req.url().startsWith(o.url)) {
+          const camino = new URL(req.url()).pathname;
+          // La clave de administración solo abre /api/: la interfaz pide sesión, y no se abre
+          // ninguna. Sus ficheros se sirven desde public/ de este mismo código (el desplegado),
+          // con la CSP que pone la app.
+          if (!camino.startsWith('/api/')) return servirEstatico(route, camino);
+          return route.continue({ headers: { ...req.headers(), 'x-api-key': clave } });
+        }
+        return route.continue();
+      });
+      const csp = (await fetch(`${o.url}/login`)).headers.get('content-security-policy');
+      const PUBLICO = path.join(__dirname, '..', 'public');
+      const servirEstatico = (route, camino) => {
+        const fichero = path.normalize(path.join(PUBLICO, camino === '/' ? 'index.html' : camino));
+        if (
+          !fichero.startsWith(PUBLICO) ||
+          !fs.existsSync(fichero) ||
+          fs.statSync(fichero).isDirectory()
+        ) {
+          return route.fulfill({ status: 404, path: path.join(PUBLICO, '404.html') });
+        }
+        const html = fichero.endsWith('.html');
+        return route.fulfill({
+          path: fichero,
+          headers: html && csp ? { 'Content-Security-Policy': csp } : {},
+        });
+      };
+      const pagina = await contexto.newPage();
+      pagina.setDefaultTimeout(10000);
+      const auditor = crearAuditor({ pagina, base: o.url, salida: null, registro: console.log });
+      for (const [nombre, hash, selector] of PANTALLAS) {
+        try {
+          await pagina.goto(`${o.url}/${hash}`, { waitUntil: 'domcontentloaded' });
+          await pagina.locator(selector).first().waitFor();
+          await pagina.waitForTimeout(800);
+          await difuminar(pagina);
+          await auditor.auditar(nombre);
+          await pagina.screenshot({ path: path.join(salida, `${nombre}.png`) }).catch(() => {});
+        } catch (error) {
+          fallosPasada.push(
+            `${nombre} (${new URL(pagina.url()).pathname}): ${error.message.split('\n')[0]}`
+          );
+          await difuminar(pagina);
+          await pagina
+            .screenshot({ path: path.join(salida, `${nombre}-FALLO.png`) })
+            .catch(() => {});
+        }
+      }
+      for (const p of auditor.cerrar())
+        fallosPasada.push(`${p.pantalla} [${p.regla}] ${p.detalle}`);
+    } finally {
+      await navegador.close().catch(() => {});
+    }
+    return fallosPasada;
+  }
+  let deLaPasada = await pasada();
+  if (deLaPasada.some(f => /has been closed|Browser closed/.test(f))) {
+    console.log('· Chromium murió a mitad (desde fuera): se repite la pasada una vez');
+    deLaPasada = await pasada();
+  }
+  clearTimeout(tope);
+  fallos.push(...deLaPasada);
+  if (cortadas.length) {
+    console.log(`· Cortadas en el navegador (no llegaron): ${[...new Set(cortadas)].join(', ')}`);
+  }
+  console.log(`· Capturas (difuminadas): ${salida}`);
+  if (fallos.length) {
+    console.error(`✗ ${fallos.length} problema(s):`);
+    for (const f of fallos) console.error(`   ${f}`);
+    return 1;
+  }
+  console.log('✓ La instancia desplegada responde y sus pantallas están bien');
+  return 0;
+}
+
+main().then(
+  codigo => process.exit(codigo),
+  error => {
+    // Nunca la clave en la salida: solo el mensaje.
+    console.error(`tras-desplegar: ${error.message}`);
+    process.exit(1);
+  }
+);

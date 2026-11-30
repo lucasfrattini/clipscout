@@ -1,5 +1,32 @@
 # Cambios
 
+## 2.35.0
+
+Estabilización 2: recorridos de punta a punta y despliegue que se bloquea si fallan.
+
+- **Recorridos de punta a punta** (`e2e/correr`, `npm run e2e`, ≈ 1,5 min): Chromium en un iPhone 13
+  y en escritorio sobre una instancia propia (datos temporales, sitios, JDownloader y clipkeeper
+  simulados): acceso y asistente, buscar → descargar → «terminado», Fotos, Programadas, seguir a
+  una persona, Ajustes, Explorar y Analizar enlace. En cada pantalla, una auditoría (consola, 5xx,
+  desborde, textos cortados o crudos, controles sin nombre, hojas fuera de pantalla o tapadas,
+  tamaño del DOM). Ver `e2e/README.md`.
+- **`desplegar.sh`**, la única vía de desplegar: comprobaciones, todas las pruebas, copia de los
+  datos, imagen anterior guardada, arranque con vuelta atrás automática y comprobación en solo
+  lectura de la instancia (`e2e/tras-desplegar`). `--simular` y `--volver`.
+- **`e2e/instancia`**: clipscout desde el código, con cuenta, para el recorrido entre apps.
+- Arreglos que destaparon los recorridos:
+  - Buscar: las pestañas por sitio cuentan enlaces distintos (con los alias de la persona decía
+    «Sitio A 72» y salían 48); el mismo fichero hallado dos veces ya no entra dos veces («28 ya
+    enviados» tras mandar 28, no 44; «+1», no «+2»).
+  - Buscar: apagar o encender un sitio en Ajustes vale al volver, sin recargar (seguía buscando en
+    el sitio apagado).
+  - Con un diálogo de confirmar abierto, el aviso sale arriba (tapaba «Dejar de seguir»).
+  - Analizar enlace: sin errores de CSP en la consola (esqueleto con estilos en línea) y los
+    botones de cada vídeo bajan de fila en el teléfono («JDownloader» salía cortado).
+  - Ajustes → Descargas: una biblioteca sin ruta ya no sale como «Vídeos — undefined».
+- La prueba de humo arranca con `e2e/servidor-e2e.js` (no «node server.js»); la de desplazamiento
+  (WebKit) va aparte: `npm run e2e:webkit`.
+
 ## 2.34.1
 
 - «Descargar todo» reparte con el mismo criterio que «Recoger» (nombre y alias de la persona,

@@ -2,6 +2,7 @@
 // datos en una carpeta dada. Lo usan los recorridos y el ayudante `e2e/instancia`.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,6 +65,14 @@ export async function esperarSalud(url, ms = 15000, proceso = null) {
   return false;
 }
 
+/** ¿Se puede escuchar en 127.0.0.1:`puerto`? */
+export const puertoLibre = puerto =>
+  new Promise(resolver => {
+    const srv = net.createServer();
+    srv.once('error', () => resolver(false));
+    srv.listen(puerto, '127.0.0.1', () => srv.close(() => resolver(true)));
+  });
+
 /**
  * Arranca clipscout. `separado`: proceso independiente que sobrevive a quien lo lanza (para
  * `e2e/instancia`), con la salida a <datos>/servidor.log. Si no, hijo con la salida en memoria.
@@ -74,6 +83,8 @@ export async function arrancarInstancia({
   extra = {},
   separado = false,
 } = {}) {
+  // Con el puerto ocupado, /api/health contestaría OTRA instancia y se daría por buena.
+  if (!(await puertoLibre(puerto))) throw new Error(`el puerto ${puerto} ya está ocupado`);
   fs.mkdirSync(datos, { recursive: true });
   const env = entornoInstancia({ puerto, datos, extra });
   let salida = '';

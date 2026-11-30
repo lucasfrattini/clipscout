@@ -328,8 +328,14 @@ What happens then:
 ```bash
 cd clipscout
 git pull
-docker compose up -d --build
+./desplegar.sh              # tests, end-to-end walkthroughs, backup, build, start, read-only check
+./desplegar.sh --simular    # only the checks and tests; says what it would do
+./desplegar.sh --volver     # back to the previous image
 ```
+
+`desplegar.sh` refuses to deploy if any test fails, backs up `data/` to
+`data/respaldos-despliegue/` (last 5 kept) and rolls back by itself if the new version does not
+come up healthy.
 
 Your saved configurations survive updates. clipscout makes a **daily backup** of its own files
 (`data/*.json`: connections, sites, scheduled searches, filters, statistics) in `data/respaldos/`
@@ -490,7 +496,8 @@ loopback addresses, on purpose.
 npm install
 npm run dev      # auto-reload
 npm run check    # lint + formatting + tests — run before committing
-npm run e2e      # browser smoke test (needs Playwright with Chromium; see tests/e2e/humo.mjs)
+npm run e2e      # end-to-end walkthroughs in Chromium (e2e/correr; see e2e/README.md)
+npm run e2e:webkit  # scroll test in WebKit (tests/e2e/desplazamiento.mjs; needs WebKit)
 ```
 
 On a fresh install (no user, no sites, no connections) clipscout opens a **first-run assistant**:

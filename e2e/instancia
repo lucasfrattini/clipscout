@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+'use strict';
+/*
+ * Una instancia de clipscout para el recorrido entre apps de Clipgeist (lo arma el coordinador):
+ * la levanta desde el código de este repositorio (no Docker) en un puerto y una carpeta de datos
+ * dados, deja hecha la cuenta e imprime en JSON {url, clave_api, pid, datos, usuario, contrasena}.
+ * El proceso sigue vivo al salir este comando; se para con --parar <pid>.
+ *
+ *   e2e/instancia --puerto 31001 --datos /tmp/cs-entre-apps
+ *   e2e/instancia --puerto 31001 --datos /tmp/cs --entorno CLIPGEIST_CLAVE=… \
+ *                 --entorno CLIPGEIST_CLIPKEEPER_URL=http://127.0.0.1:31000
+ *   e2e/instancia --parar 12345
+ *
+ * Opciones: --usuario (ana), --contrasena (una-clave-larga-1), --entorno K=V (repetible: va al
+ * entorno de clipscout). Nada sale a internet: ni clipgeist.com, ni SearXNG, ni proxy. Ver
+ * e2e/README.md.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+
+function opciones(argv) {
+  const o = { entorno: {} };
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    const valor = () => {
+      if (i + 1 >= argv.length) throw new Error(`falta el valor de ${a}`);
+      i += 1;
+      return argv[i];
+    };
+    if (a === '--puerto') o.puerto = Number(valor());
+    else if (a === '--datos') o.datos = path.resolve(valor());
+    else if (a === '--usuario') o.usuario = valor();
+    else if (a === '--contrasena') o.contrasena = valor();
+    else if (a === '--parar') o.parar = Number(valor());
+    else if (a === '--entorno') {
+      const [k, ...v] = valor().split('=');
+      o.entorno[k] = v.join('=');
+    } else if (a === '-h' || a === '--ayuda' || a === '--help') o.ayuda = true;
+    else throw new Error(`opción desconocida: ${a}`);
+  }
+  return o;
+}
+
+async function main() {
+  const o = opciones(process.argv.slice(2));
+  if (o.ayuda) {
+    console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 18).join('\n'));
+    return 0;
+  }
+  const inst = await import('./lib/instancia.mjs');
+  if (o.parar) {
+    const parado = await inst.pararPid(o.parar);
+    console.log(JSON.stringify({ parado, pid: o.parar }));
+    return parado ? 0 : 1;
+  }
+  if (!o.puerto || !o.datos) throw new Error('hacen falta --puerto y --datos (o --parar <pid>)');
+  const usuario = o.usuario || 'ana';
+  const contrasena = o.contrasena || 'una-clave-larga-1';
+  const { pid, url } = await inst.arrancarInstancia({
+    puerto: o.puerto,
+    datos: o.datos,
+    extra: o.entorno,
+    separado: true,
+  });
+  let clave;
+  try {
+    clave = (await inst.crearCuenta(url, { usuario, contrasena })).clave_api;
+  } catch (error) {
+    // Ya había cuenta en esa carpeta: la clave está en su crew.json.
+    if (!/409/.test(error.message)) {
+      await inst.pararPid(pid);
+      throw error;
+    }
+    clave =
+      o.entorno.CLIPGEIST_CLAVE ||
+      JSON.parse(fs.readFileSync(path.join(o.datos, 'crew.json'), 'utf8')).api_key;
+  }
+  console.log(JSON.stringify({ url, clave_api: clave, pid, datos: o.datos, usuario, contrasena }));
+  return 0;
+}
+
+main().then(
+  codigo => process.exit(codigo),
+  error => {
+    console.error(`e2e/instancia: ${error.message}`);
+    process.exit(1);
+  }
+);
