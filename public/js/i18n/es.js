@@ -1099,6 +1099,8 @@ export const es = {
   'aj.sitios.ceroConfirmar':
     'Borra las cifras de todos los sitios. Los sitios y sus opciones no se tocan.',
   'aj.prog.abierta': 'Buscar también en toda la web (más ruido)',
+  'aj.resp.anteriores': 'Copias anteriores ({n})',
+  'aj.resp.ficheros': '{n} ficheros · {tam}',
   'aj.resp.titulo': 'Copias de seguridad',
   'aj.resp.hint':
     'Una al día de los datos de clipscout (conexiones, sitios, programadas, filtros, estadísticas), en data/respaldos. La descarga sale sin contraseña ni claves.',
@@ -1390,6 +1392,24 @@ export const es = {
   'aj.diag.informe': 'Descargar informe',
   'aj.diag.informe.hint': 'Un zip con este diagnóstico y las últimas 2.000 líneas del registro.',
   'aj.diag.c.ajustes': 'Ajustes (crew.json)',
+  'disco.bajo': 'Queda poco espacio en el disco de datos ({gb} GB).',
+  'disco.critico':
+    'El disco de datos está casi lleno ({gb} GB): las búsquedas no arrancan hasta que se libere espacio.',
+  'disco.revisar': 'Ver en Ajustes',
+  'aviso.disco_bajo': 'Queda poco espacio en el disco de datos: {gb} GB',
+  'aviso.disco_critico': 'Disco de datos casi lleno ({gb} GB): las búsquedas no arrancan',
+  'err.disco_lleno':
+    'El disco de datos está lleno: libera espacio y vuelve a intentarlo. El límite se cambia en Ajustes → Sistema.',
+  'aj.diag.c.espacio_disco': 'Espacio en disco',
+  'aj.disco.titulo': 'Espacio en disco',
+  'aj.disco.estado': 'Libres {gb} GB de {total} GB ({pct} %).',
+  'aj.disco.sinDato': 'No se pudo medir el espacio libre de la carpeta de datos.',
+  'aj.disco.hint':
+    'Se avisa cuando queda menos de lo indicado; por debajo del mínimo, las búsquedas y las programadas no arrancan (no se podrían guardar).',
+  'aj.disco.avisoGb': 'Avisar por debajo de (GB)',
+  'aj.disco.avisoPct': 'o por debajo de (%)',
+  'aj.disco.criticoGb': 'No empezar búsquedas por debajo de (GB)',
+  'aj.disco.guardado': 'Límites del disco guardados',
   'aj.diag.c.carpeta_datos': 'Carpeta de datos',
   'aj.diag.c.navegador': 'Navegador interno',
   'aj.diag.c.proxy_salida': 'Proxy de salida',

@@ -543,6 +543,8 @@ function despachar() {
  */
 function iniciar(entrada, { carpeta = '', origen = 'manual' } = {}) {
   purgar();
+  // G2: con el disco de datos casi lleno no se empieza nada (no se podría guardar).
+  require('./disco').exigirEspacio();
   if (cola.length >= config.busqueda.fondoMaxEnCola) {
     const error = new Error(
       `Ya hay ${cola.length} búsquedas esperando: quita alguna de la cola o espera a que avancen.`

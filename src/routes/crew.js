@@ -326,6 +326,20 @@ router.post(
 /* ── Proxy de salida: ¿responde? ─────────────────────────────────────── */
 
 /** El último estado conocido (sin probar): lo usan Buscar y Ajustes para avisar. */
+/* ── G2: espacio en el disco de datos ──────────────────────────────── */
+
+/** Estado del disco de datos (libre, total, nivel) y los umbrales. */
+router.get(
+  '/disco',
+  manejar(async () => require('../services/disco').estado())
+);
+
+/** Umbrales (aviso en GB y en %, crítico en GB). */
+router.put(
+  '/ajustes/disco',
+  manejar(async req => require('../services/disco').guardarUmbrales(req.body || {}))
+);
+
 router.get(
   '/ajustes/proxy',
   manejar(() => proxySalida.leer())

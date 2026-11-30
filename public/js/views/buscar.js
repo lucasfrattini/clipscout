@@ -501,6 +501,32 @@ export function createBuscarView(root) {
       }),
     ],
   });
+  // G2: disco de datos con poco espacio (o casi lleno: entonces las búsquedas no arrancan).
+  const avisoDisco = el('div', {
+    className: 'cs-aviso-proxy',
+    attrs: { role: 'alert', hidden: '' },
+    children: [
+      el('span', { className: 'cs-aviso-proxy__texto' }),
+      el('a', {
+        className: 'cg-boton',
+        attrs: { href: '#/ajustes/sistema' },
+        text: t('disco.revisar'),
+      }),
+    ],
+  });
+  async function comprobarDisco() {
+    try {
+      const d = await ajustes.disco();
+      avisoDisco.hidden = !d || d.nivel === 'ok';
+      if (!avisoDisco.hidden) {
+        avisoDisco.firstChild.textContent = t(`disco.${d.nivel}`, {
+          gb: Math.round((10 * d.libre) / 1024 ** 3) / 10,
+        });
+      }
+    } catch {
+      // sin respuesta: nada que enseñar
+    }
+  }
   function pintarProxy(e) {
     // El motivo (rechazada, sin respuesta…) se ve en Ajustes → Sistema: aquí, corto.
     avisoProxy.hidden = !(e && e.configurado && e.ok === false);
@@ -735,7 +761,7 @@ export function createBuscarView(root) {
     cabecera,
     el('div', {
       className: 'buscar',
-      children: [avisoProxy, recientes, otras, zonaInicio, zonaResultados],
+      children: [avisoDisco, avisoProxy, recientes, otras, zonaInicio, zonaResultados],
     }),
     barraSeleccion
   );
@@ -2559,6 +2585,7 @@ export function createBuscarView(root) {
   return {
     focus: () => {
       comprobarProxy();
+      comprobarDisco();
       pintarRecientes();
       enfocarAlAbrir(entrada);
     },

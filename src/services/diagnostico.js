@@ -37,6 +37,11 @@ const TEXTOS = {
     jdOk: 'Responde.',
     conOk: 'Responde ({version}).',
     conInactiva: 'Desactivada.',
+    discoSinDato: 'No se pudo medir el espacio libre.',
+    disco_ok: 'Libres {gb} GB ({pct} %).',
+    disco_bajo: 'Queda poco: {gb} GB ({pct} %). Conviene liberar espacio.',
+    disco_critico:
+      'Casi lleno: {gb} GB ({pct} %). Las búsquedas no arrancan hasta que se libere espacio.',
   },
   en: {
     ajustesOk: 'crew.json reads fine.',
@@ -53,6 +58,10 @@ const TEXTOS = {
     jdOk: 'Responding.',
     conOk: 'Responding ({version}).',
     conInactiva: 'Disabled.',
+    discoSinDato: 'Could not measure the free space.',
+    disco_ok: '{gb} GB free ({pct} %).',
+    disco_bajo: 'Running low: {gb} GB ({pct} %). Free some space.',
+    disco_critico: 'Nearly full: {gb} GB ({pct} %). Searches will not start until space is freed.',
   },
 };
 
@@ -139,6 +148,19 @@ async function comprobaciones(idioma = 'es') {
       async () => {
         await carpetaEscribible();
         return { detalle: texto(idioma, 'datosOk') };
+      },
+      idioma
+    ),
+    comprobar(
+      'espacio_disco',
+      async () => {
+        const d = await require('./disco').medir();
+        if (d.libre === null) return { detalle: texto(idioma, 'discoSinDato') };
+        const gb = Math.round((10 * d.libre) / 1024 ** 3) / 10;
+        return {
+          ok: d.nivel !== 'critico',
+          detalle: texto(idioma, `disco_${d.nivel}`, { gb, pct: d.pct }),
+        };
       },
       idioma
     ),

@@ -26,6 +26,11 @@ function errorHandler(error, req, res, next) {
   const deExpress = !isAppError && Number(error?.status) >= 400 && Number(error?.status) < 500;
   const statusCode = isAppError ? error.statusCode : deExpress ? Number(error.status) : 500;
 
+  if (!res.headersSent && errores.esDiscoLleno(error)) {
+    logger.warn(`${req.method} ${req.path} → 507: disco lleno (${error.message})`);
+    return errores.respuestaDiscoLleno(res);
+  }
+
   if (res.headersSent) {
     if (statusCode >= 500) logger.error(`${req.method} ${req.path} → ${statusCode}`, error);
     return res.end();

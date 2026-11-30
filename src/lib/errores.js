@@ -48,6 +48,7 @@ const POR_ESTADO = {
   502: 'remoto_no_responde',
   503: 'no_disponible',
   504: 'remoto_no_responde',
+  507: 'disco_lleno',
 };
 
 /** Los códigos de AppError de antes (MAYÚSCULAS) que tienen equivalente común. */
@@ -95,6 +96,8 @@ const GENERICO_EN = {
   direccion_bloqueada: 'Access to that address is blocked.',
   demasiadas_peticiones: 'Too many requests. Try again in a moment.',
   ajustes_ilegibles: 'The settings file cannot be read.',
+  disco_lleno:
+    'The data disk is full (or nearly): free some space and try again. The limit is set in Settings → System.',
   ya_hay_usuario: 'There is already a user: sign in with it.',
   sin_usuario: 'There is no user yet: create it from the sign-in screen.',
   proxy_caido: 'The outbound proxy is not responding.',
@@ -218,7 +221,20 @@ const ultimos = () => ULTIMOS.slice().reverse();
  * Responde un error capturado a mano en una ruta: si trae estado < 500 se contesta con su mensaje;
  * si no, error interno con identificador (el detalle real solo va al registro).
  */
+/** G2: un fallo de escritura por disco lleno (ENOSPC), dicho claro y no como un 500 mudo. */
+const DISCO_LLENO =
+  'El disco de datos está lleno: libera espacio y vuelve a intentarlo. El límite de aviso se cambia en Ajustes → Sistema.';
+function respuestaDiscoLleno(res) {
+  return res.status(507).json({ codigo: 'disco_lleno', detail: DISCO_LLENO });
+}
+const esDiscoLleno = error =>
+  error?.code === 'ENOSPC' || /ENOSPC|no space left on device/i.test(String(error?.message || ''));
+
 function responder(req, res, error, logger) {
+  if (esDiscoLleno(error)) {
+    logger?.warn(`${req.method} ${req.path} → 507: disco lleno (${error.message})`);
+    return respuestaDiscoLleno(res);
+  }
   const status = Number(error?.status || error?.statusCode) || 500;
   // Un 502/503/504 con su frase es un fallo previsto (la otra app no responde): se cuenta tal cual.
   if (status !== 500) {
@@ -246,4 +262,6 @@ module.exports = {
   apuntar,
   ultimos,
   responder,
+  respuestaDiscoLleno,
+  esDiscoLleno,
 };

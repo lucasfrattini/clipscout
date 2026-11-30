@@ -25,6 +25,8 @@ const TIPOS = new Set([
   'paquete_incompleto',
   'sitio_roto',
   'busqueda_terminada',
+  'disco_bajo',
+  'disco_critico',
 ]);
 
 const almacen = crearAlmacen(

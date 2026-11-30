@@ -17,6 +17,7 @@ import {
   tarjetaCopiaSuite,
   tarjetaDiagnostico,
   tarjetaNotificaciones,
+  tarjetaDisco,
   tarjetaRespaldos,
 } from './ajustes/sistema.js';
 import { tarjetaSitios } from './ajustes/sitios.js';
@@ -63,6 +64,7 @@ export function createAjustesView(raiz) {
       tarjetaAcceso(),
       tarjetaSesiones(),
       tarjetaGeneral(),
+      tarjetaDisco(),
       tarjetaDiagnostico(),
       tarjetaRespaldos({ recargar: cargar }),
       tarjetaCopiaSuite({ recargar: cargar }),

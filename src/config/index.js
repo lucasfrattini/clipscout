@@ -382,6 +382,11 @@ const config = {
     )
     .filter(Boolean),
   // Salud por sitio (CS-17): búsquedas seguidas sin nada (o con error) antes de avisar.
+  // G2: espacio libre del disco de datos (umbrales en Ajustes → Sistema; ver services/disco.js).
+  disco: {
+    cadaMs: intFromEnv('DISCO_CADA_MS', 60 * 1000),
+    statfs: null, // las pruebas ponen aquí un statfs falso
+  },
   salud: {
     cerosAviso: intFromEnv('SALUD_CEROS_AVISO', 2),
     // S7/S8: un sitio que nunca dio nada en N búsquedas, o cuyas descargas fallan más de la

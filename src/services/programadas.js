@@ -466,6 +466,8 @@ function toca(p, ahora = Date.now()) {
 /** Mira si toca alguna y ejecuta la más atrasada. Una por vuelta. */
 async function comprobar() {
   if (enCurso) return;
+  // G2: con el disco crítico no se lanza (el aviso ya lo dio disco.js); se mira en la próxima vuelta.
+  if (require('./disco').critico()) return;
   const { programadas = [] } = await crew.datos();
   const pendiente = programadas
     .filter(p => toca(p))

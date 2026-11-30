@@ -1622,3 +1622,18 @@ html:not(.cg-seleccionando) .buscar__casilla {
     max-width: 1240px;
   }
 }
+
+/* G2: los tres umbrales del disco, en fila en escritorio y apilados en el teléfono. */
+.ajustes-disco {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 12px;
+}
+/* S13: copias anteriores plegadas. */
+.ajustes-respaldos-anteriores > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--cg-tenue);
+}

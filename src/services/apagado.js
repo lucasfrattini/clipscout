@@ -122,6 +122,7 @@ function apagar({ motivo = 'apagar', esperaMaxMs = 60000, forzarMs = 70000 } = {
   estado.promesa = (async () => {
     // Nada de programadas nuevas mientras se apaga.
     require('./programadas').detener();
+    require('./disco').parar();
     if (!(await esperarEscrituras(esperaMaxMs))) {
       logger.warn(`Apagado: ${estado.escrituras} escritura(s) seguían en vuelo tras la espera`);
     }

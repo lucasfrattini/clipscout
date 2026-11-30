@@ -49,6 +49,9 @@ router.post('/scrape/detect', async (req, res, next) => {
  */
 router.post('/scrape', async (req, res, next) => {
   try {
+    // G2: con el disco de datos casi lleno no se empieza a explorar.
+    const disco = require('../services/disco');
+    if (disco.critico()) throw new AppError(disco.errorDiscoLleno().message, 507, 'disco_lleno');
     // Una o varias direcciones con la MISMA configuración. Con una sola, la
     // lista trae un único elemento idéntico al normalizeCrawlParams de antes,
     // así que el caso clásico (searchUrl string) no cambia en nada.

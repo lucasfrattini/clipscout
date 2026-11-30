@@ -79,6 +79,90 @@ export function tarjetaNotificaciones() {
   });
 }
 
+/* ── G2: espacio en el disco de datos ────────────────────────────────── */
+
+/** Lo que queda libre y los umbrales (aviso en GB o %, y el mínimo para empezar búsquedas). */
+export function tarjetaDisco() {
+  const estado = el('p', { className: 'card__hint', attrs: { role: 'status' } });
+  const numero = (min, max, paso) =>
+    el('input', {
+      className: 'input',
+      attrs: {
+        type: 'number',
+        min: String(min),
+        max: String(max),
+        step: String(paso),
+        inputmode: 'decimal',
+      },
+    });
+  const avisoGb = numero(0, 100000, 0.5);
+  const avisoPct = numero(0, 99, 1);
+  const criticoGb = numero(0, 100000, 0.5);
+  const campo = (clave, control) =>
+    el('label', {
+      className: 'field',
+      children: [el('span', { className: 'field__label', text: t(clave) }), control],
+    });
+  const gb = n => Math.round((10 * n) / 1024 ** 3) / 10;
+  function pintar(d) {
+    estado.textContent =
+      d.libre === null
+        ? t('aj.disco.sinDato')
+        : `${t('aj.disco.estado', { gb: gb(d.libre), total: gb(d.total), pct: d.pct })}${
+            d.nivel === 'ok' ? '' : ` ${t(`disco.${d.nivel}`, { gb: gb(d.libre) })}`
+          }`;
+    estado.classList.toggle('ajustes-error', d.nivel !== 'ok');
+    avisoGb.value = String(d.umbrales.avisoGb);
+    avisoPct.value = String(d.umbrales.avisoPct);
+    criticoGb.value = String(d.umbrales.criticoGb);
+  }
+  ajustes
+    .disco()
+    .then(pintar)
+    .catch(error => {
+      estado.textContent = textoError(error);
+    });
+  return tarjeta({
+    id: 'tarjeta-disco',
+    titulo: t('aj.disco.titulo'),
+    hint: t('aj.disco.hint'),
+    cuerpo: [
+      estado,
+      el('div', {
+        className: 'ajustes-disco',
+        children: [
+          campo('aj.disco.avisoGb', avisoGb),
+          campo('aj.disco.avisoPct', avisoPct),
+          campo('aj.disco.criticoGb', criticoGb),
+        ],
+      }),
+      el('div', {
+        className: 'ajustes-acciones',
+        children: [
+          boton(
+            t('aj.guardar'),
+            async () => {
+              try {
+                pintar(
+                  await ajustes.guardarDisco({
+                    avisoGb: Number(avisoGb.value),
+                    avisoPct: Number(avisoPct.value),
+                    criticoGb: Number(criticoGb.value),
+                  })
+                );
+                toast(t('aj.disco.guardado'));
+              } catch (error) {
+                toast(textoError(error), 'error', 6000);
+              }
+            },
+            'cg-boton cg-boton--principal'
+          ),
+        ],
+      }),
+    ],
+  });
+}
+
 /* ── Copias de seguridad (diarias) y copia de la suite ───────────────── */
 
 export function tarjetaRespaldos({ recargar }) {
@@ -96,53 +180,78 @@ export function tarjetaRespaldos({ recargar }) {
       lista.replaceChildren(el('li', { className: 'field__hint', text: t('aj.resp.vacio') }));
       return;
     }
+    // S13: la última copia a la vista; las anteriores, plegadas (siete copias con su lista de
+    // ficheros hacían de Sistema una página de casi 6.000 px).
+    const fila = c =>
+      el('li', {
+        className: 'ajustes-paquetes__fila',
+        children: [
+          el('div', {
+            className: 'programadas__texto',
+            children: [
+              el('strong', { text: c.previa ? t('aj.resp.previa') : c.id }),
+              // Cuántos ficheros y cuánto ocupan; la lista entera, al pasar por encima.
+              el('span', {
+                className: 'field__hint',
+                attrs: {
+                  title: c.ficheros.map(f => `${f.nombre} (${kb(f.bytes)})`).join(' · '),
+                },
+                text: t('aj.resp.ficheros', {
+                  n: c.ficheros.length,
+                  tam: kb(c.ficheros.reduce((a, f) => a + (f.bytes || 0), 0)),
+                }),
+              }),
+            ],
+          }),
+          el('div', {
+            className: 'ajustes-acciones',
+            children: [
+              enlaceDescarga(
+                `/api/ajustes/respaldos/${encodeURIComponent(c.id)}/descargar`,
+                t('aj.resp.descargar'),
+                `clipscout-respaldo-${c.id}.json`
+              ),
+              boton(
+                t('aj.resp.restaurar'),
+                async () => {
+                  const ok = await confirmDialog({
+                    titleKey: 'aj.resp.restaurar',
+                    bodyKey: 'aj.resp.restaurarConfirmar',
+                    variant: 'danger',
+                  });
+                  if (!ok) return;
+                  try {
+                    await ajustes.restaurarRespaldo(c.id);
+                    toast(t('aj.resp.restaurado'));
+                    recargar();
+                  } catch (error) {
+                    toast(textoError(error), 'error', 6000);
+                  }
+                },
+                'cg-boton ajustes-peligro'
+              ),
+            ],
+          }),
+        ],
+      });
+    const [ultima, ...anteriores] = datos.copias;
     lista.replaceChildren(
-      ...datos.copias.map(c =>
-        el('li', {
-          className: 'ajustes-paquetes__fila',
-          children: [
-            el('div', {
-              className: 'programadas__texto',
+      fila(ultima),
+      ...(anteriores.length
+        ? [
+            el('li', {
               children: [
-                el('strong', { text: c.previa ? t('aj.resp.previa') : c.id }),
-                el('span', {
-                  className: 'field__hint',
-                  text: c.ficheros.map(f => `${f.nombre} (${kb(f.bytes)})`).join(' · '),
+                el('details', {
+                  className: 'ajustes-respaldos-anteriores',
+                  children: [
+                    el('summary', { text: t('aj.resp.anteriores', { n: anteriores.length }) }),
+                    el('ul', { className: 'ajustes-paquetes', children: anteriores.map(fila) }),
+                  ],
                 }),
               ],
             }),
-            el('div', {
-              className: 'ajustes-acciones',
-              children: [
-                enlaceDescarga(
-                  `/api/ajustes/respaldos/${encodeURIComponent(c.id)}/descargar`,
-                  t('aj.resp.descargar'),
-                  `clipscout-respaldo-${c.id}.json`
-                ),
-                boton(
-                  t('aj.resp.restaurar'),
-                  async () => {
-                    const ok = await confirmDialog({
-                      titleKey: 'aj.resp.restaurar',
-                      bodyKey: 'aj.resp.restaurarConfirmar',
-                      variant: 'danger',
-                    });
-                    if (!ok) return;
-                    try {
-                      await ajustes.restaurarRespaldo(c.id);
-                      toast(t('aj.resp.restaurado'));
-                      recargar();
-                    } catch (error) {
-                      toast(textoError(error), 'error', 6000);
-                    }
-                  },
-                  'cg-boton ajustes-peligro'
-                ),
-              ],
-            }),
-          ],
-        })
-      )
+          ]
+        : [])
     );
   }
   cargarRespaldos();

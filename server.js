@@ -53,6 +53,9 @@ fondo
   .restaurar()
   .catch(error => logger.warn('No se pudieron retomar las búsquedas', error.message));
 
+// G2: espacio libre del disco de datos, ya y cada minuto (aviso y freno de trabajos pesados).
+require('./src/services/disco').arrancar();
+
 // Paquetes mandados a JDownloader que seguían sin terminar: se siguen vigilando.
 require('./src/services/paquetesJd').arrancar();
 

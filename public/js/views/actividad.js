@@ -54,6 +54,14 @@ export function createActividadView(raiz) {
       if (proxy.configurado && proxy.ok === false) {
         hijos.push(aviso(t('proxy.caido'), t('proxy.revisar'), '#/ajustes/sistema'));
       }
+      // G2: poco espacio en el disco de datos.
+      const disco = await ajustes.disco().catch(() => null);
+      if (disco && disco.nivel !== 'ok') {
+        const gb = Math.round((10 * disco.libre) / 1024 ** 3) / 10;
+        hijos.push(
+          aviso(t(`disco.${disco.nivel}`, { gb }), t('disco.revisar'), '#/ajustes/sistema')
+        );
+      }
       // S7/S8: también los que nunca dieron nada o cuyas descargas fallan (si siguen encendidos).
       const rotos = sitios
         .filter(s => s.salud?.aviso || (s.problema && !s.fueraPorDefecto))
@@ -916,6 +924,8 @@ export function createActividadView(raiz) {
       paquete_incompleto: '#/actividad/descargas',
       sitio_roto: '#/ajustes/busqueda',
       busqueda_terminada: '#/actividad/busquedas',
+      disco_bajo: '#/ajustes/sistema',
+      disco_critico: '#/ajustes/sistema',
     })[a.tipo];
   function pintarAvisos() {
     if (!datosAvisos.avisos.length) {
@@ -945,7 +955,7 @@ export function createActividadView(raiz) {
   let verAvisosN = POR_TANDA;
   const avisosAbiertos = new Set();
   function filaAviso(a) {
-    const error = /_error$|_fallido$|_roto$/;
+    const error = /_error$|_fallido$|_roto$|_critico$/;
     const li = fila({
       estado: error.test(a.tipo) ? 'error' : 'hecho',
       titulo: textoAviso(a),

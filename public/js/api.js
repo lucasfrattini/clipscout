@@ -399,6 +399,10 @@ export const ajustes = {
   jdownloader: () => request('/ajustes/jdownloader'),
   busqueda: () => request('/ajustes/busqueda'),
   proxy: () => request('/ajustes/proxy'),
+  // G2: espacio en el disco de datos y sus umbrales
+  disco: () => request('/disco'),
+  guardarDisco: umbrales =>
+    request('/ajustes/disco', { method: 'PUT', body: JSON.stringify(umbrales) }),
   probarProxy: () => request('/ajustes/proxy/probar', { method: 'POST', body: '{}' }),
   guardarProxy: url => request('/ajustes/proxy', { method: 'PUT', body: JSON.stringify({ url }) }),
   guardarBusqueda: datos =>

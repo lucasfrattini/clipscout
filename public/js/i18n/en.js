@@ -1091,6 +1091,8 @@ export const en = {
   'aj.sitios.cero': 'Reset the numbers',
   'aj.sitios.ceroConfirmar': 'Clears the numbers of every site. Sites and their options are kept.',
   'aj.prog.abierta': 'Also search the whole web (noisier)',
+  'aj.resp.anteriores': 'Older backups ({n})',
+  'aj.resp.ficheros': '{n} files · {tam}',
   'aj.resp.titulo': 'Backups',
   'aj.resp.hint':
     "One a day of clipscout's data (connections, sites, scheduled searches, filters, statistics), in data/respaldos. The download carries no password or keys.",
@@ -1382,6 +1384,24 @@ export const en = {
   'aj.diag.informe': 'Download report',
   'aj.diag.informe.hint': 'A zip with this diagnosis and the last 2,000 lines of the log.',
   'aj.diag.c.ajustes': 'Settings (crew.json)',
+  'disco.bajo': 'The data disk is running low on space ({gb} GB).',
+  'disco.critico':
+    'The data disk is nearly full ({gb} GB): searches will not start until space is freed.',
+  'disco.revisar': 'See Settings',
+  'aviso.disco_bajo': 'The data disk is running low: {gb} GB',
+  'aviso.disco_critico': 'Data disk nearly full ({gb} GB): searches will not start',
+  'err.disco_lleno':
+    'The data disk is full: free some space and try again. The limit is set in Settings → System.',
+  'aj.diag.c.espacio_disco': 'Disk space',
+  'aj.disco.titulo': 'Disk space',
+  'aj.disco.estado': '{gb} GB free of {total} GB ({pct} %).',
+  'aj.disco.sinDato': 'Could not measure the free space of the data folder.',
+  'aj.disco.hint':
+    'You are warned when less than this is left; below the minimum, searches and scheduled searches do not start (they could not be saved).',
+  'aj.disco.avisoGb': 'Warn below (GB)',
+  'aj.disco.avisoPct': 'or below (%)',
+  'aj.disco.criticoGb': 'Do not start searches below (GB)',
+  'aj.disco.guardado': 'Disk limits saved',
   'aj.diag.c.carpeta_datos': 'Data folder',
   'aj.diag.c.navegador': 'Built-in browser',
   'aj.diag.c.proxy_salida': 'Outbound proxy',
