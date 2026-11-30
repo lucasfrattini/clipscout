@@ -10,6 +10,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+// Tampoco el .env real del repo (con su SearXNG, proxy y claves de verdad): en el árbol principal
+// lo cargaba src/config y los tests veían servicios «configurados» que en un worktree no estaban
+// (el despliegue de la 2.36.0 se paró por eso).
+if (!process.env.CLIPSCOUT_ENV) process.env.CLIPSCOUT_ENV = '/dev/null';
+
 // La interfaz manda «X-Clipgeist: 1» en todas sus llamadas (public/js/api.js). Los tests hacen de
 // interfaz: el fetch de Node la lleva por defecto. Los que prueban el rechazo de peticiones de
 // otras webs usan `globalThis.fetchSinCabecera`.
