@@ -864,11 +864,18 @@ export function createAjustesView(raiz) {
       className: 'card__body ajustes-form',
       children: [
         campo(t('aj.web.url'), url, t('aj.web.url.hint')),
-        campo(t('aj.web.motores'), motores, t('aj.web.motores.hint')),
-        campo(t('aj.web.paginas'), paginas),
-        campo(t('aj.web.sitiosALaVez'), sitiosALaVez, t('aj.web.sitiosALaVez.hint')),
-        campo(t('aj.web.sinProxy'), sinProxy, t('aj.web.sinProxy.hint')),
-        campo(t('aj.web.palabraFotos'), palabraFotos, t('aj.web.palabraFotos.hint')),
+        // S13: lo que casi nunca se toca, plegado (Búsqueda medía casi 4.000 px en el teléfono).
+        el('details', {
+          className: 'cs-plegable',
+          children: [
+            el('summary', { text: t('aj.web.mas') }),
+            campo(t('aj.web.motores'), motores, t('aj.web.motores.hint')),
+            campo(t('aj.web.paginas'), paginas),
+            campo(t('aj.web.sitiosALaVez'), sitiosALaVez, t('aj.web.sitiosALaVez.hint')),
+            campo(t('aj.web.sinProxy'), sinProxy, t('aj.web.sinProxy.hint')),
+            campo(t('aj.web.palabraFotos'), palabraFotos, t('aj.web.palabraFotos.hint')),
+          ],
+        }),
         el('div', {
           className: 'ajustes-acciones',
           children: [

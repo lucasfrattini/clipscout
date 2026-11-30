@@ -242,7 +242,7 @@ export function tarjetaRespaldos({ recargar }) {
             el('li', {
               children: [
                 el('details', {
-                  className: 'ajustes-respaldos-anteriores',
+                  className: 'cs-plegable',
                   children: [
                     el('summary', { text: t('aj.resp.anteriores', { n: anteriores.length }) }),
                     el('ul', { className: 'ajustes-paquetes', children: anteriores.map(fila) }),
@@ -575,7 +575,7 @@ export function tarjetaAcercaDe({ general, alCambiarVersiones }) {
       el('div', { className: 'ajustes-acciones', children: [comprobarAhora] }),
       // S13: plegado (siete fichas que alargaban Sistema más de 1.000 px en el teléfono).
       el('details', {
-        className: 'ajustes-respaldos-anteriores',
+        className: 'cs-plegable',
         children: [
           el('summary', { text: t('aj.priv.titulo') }),
           el('p', { className: 'field__hint', text: t('aj.priv.hint') }),

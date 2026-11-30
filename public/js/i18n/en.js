@@ -792,6 +792,7 @@ export const en = {
   'aj.web.titulo': 'Web search and network',
   'aj.web.hint':
     'The “Google-like” search of the Search tab (with your own SearXNG) and the sites that must not go through the VPN.',
+  'aj.web.mas': 'More options: engines, pages, sites at once, no VPN, photos',
   'aj.web.url': 'SearXNG address',
   'aj.web.url.hint': 'Empty = no web search.',
   'aj.web.motores': 'Search engines',

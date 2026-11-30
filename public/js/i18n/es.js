@@ -797,6 +797,7 @@ export const es = {
   'aj.web.titulo': 'Búsqueda web y red',
   'aj.web.hint':
     'La búsqueda «tipo Google» de la pestaña Buscar (con tu propio SearXNG) y los sitios que no deben salir por la VPN.',
+  'aj.web.mas': 'Más opciones: buscadores, páginas, sitios a la vez, sin VPN, fotos',
   'aj.web.url': 'Dirección de SearXNG',
   'aj.web.url.hint': 'Vacía = sin búsqueda web.',
   'aj.web.motores': 'Buscadores',
