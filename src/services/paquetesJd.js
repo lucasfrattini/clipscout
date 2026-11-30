@@ -386,7 +386,9 @@ async function revisar({ soloId = null, forzar = false } = {}) {
       ]);
     }
     const descarga = (Array.isArray(enlacesDescarga) ? enlacesDescarga : []).filter(esNuestro);
-    const capturador = Array.isArray(enlacesCapturador) ? enlacesCapturador : [];
+    const capturador = (Array.isArray(enlacesCapturador) ? enlacesCapturador : []).filter(
+      esNuestro
+    );
     const caidos = [
       ...descarga.filter(fallido).map(l => ({ ...l, lista: 'descarga' })),
       ...capturador
@@ -413,8 +415,10 @@ async function revisar({ soloId = null, forzar = false } = {}) {
     // está en ninguna de las dos listas, pasado un rato, se da por terminado.
     if (
       r.total === 0 &&
-      coinciden.length === 0 &&
-      enCapturador.length === 0 &&
+      // con un gemelo (mismo nombre y carpeta), el paquete de JDownloader sigue ahí por el otro:
+      // cuenta que ninguno de SUS enlaces esté (r.total ya solo cuenta los suyos)
+      (coinciden.length === 0 || gemelo) &&
+      (enCapturador.length === 0 || gemelo) &&
       ahora - p.creado > config.jd.desaparecidoTerminadoMs
     ) {
       r.estado = 'terminado';

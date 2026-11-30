@@ -108,3 +108,56 @@ test('un envío caducado recibe una última pasada: si JDownloader ya no lo tien
   await paquetesJd.revisar();
   assert.equal(llamadas.length, 0, 'ya no se vuelve a mirar');
 });
+
+test('con un gemelo en JDownloader (mismo nombre y carpeta), el caducado sin enlaces propios se cierra', async t => {
+  const jd = require('../src/services/jdownloader');
+  const paquetesJd = require('../src/services/paquetesJd');
+  const archivo = path.join(dir, 'jd-paquetes.json');
+  const antes = { a: jd.ajustes, l: jd.llamar };
+  t.after(() => {
+    jd.ajustes = antes.a;
+    jd.llamar = antes.l;
+  });
+  const viejo = Date.now() - 3 * 86400000;
+  const base = {
+    jobIds: [],
+    directos: {},
+    destino: '/o/A',
+    biblioteca: null,
+    hostsVistos: ['x.example'],
+  };
+  fs.writeFileSync(
+    archivo,
+    JSON.stringify({
+      paquetes: [
+        {
+          ...base,
+          id: 'g1',
+          nombre: 'A',
+          estado: 'enviado',
+          creado: viejo,
+          fichas: ['https://x.example/1'],
+        },
+        {
+          ...base,
+          id: 'g2',
+          nombre: 'A',
+          estado: 'enviado',
+          creado: Date.now(),
+          fichas: ['https://x.example/2'],
+        },
+      ],
+    })
+  );
+  jd.ajustes = async () => ({ url: 'http://jd.test' });
+  jd.llamar = async (_u, ruta) => {
+    if (ruta === '/downloadsV2/queryPackages') return [{ uuid: 1, name: 'A', saveTo: '/o/A' }];
+    if (ruta === '/downloadsV2/queryLinks')
+      {return [{ url: 'https://x.example/2', status: '', finished: false }];}
+    return [];
+  };
+  await paquetesJd.revisar();
+  const ps = JSON.parse(fs.readFileSync(archivo, 'utf8')).paquetes;
+  assert.equal(ps.find(p => p.id === 'g1').estado, 'terminado');
+  assert.notEqual(ps.find(p => p.id === 'g2').estado, 'terminado');
+});

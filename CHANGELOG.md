@@ -1,5 +1,10 @@
 # Cambios
 
+## 2.32.2
+
+- Un envío con el mismo nombre y carpeta que otro que sigue en JDownloader se da por terminado
+  cuando ya no queda ninguno de SUS enlaces (antes seguía «enviado» por el paquete del otro).
+
 ## 2.32.1
 
 - Los envíos a JDownloader que pasan la ventana de vigilancia (6 h) sin cerrarse reciben una última
