@@ -231,6 +231,7 @@ export function createActividadView(raiz) {
 
   /* ── Descargas: los paquetes mandados a JDownloader ────────────────── */
   const avisoDescargas = el('p', { className: 'cs-nota' });
+  const avisoServicioJd = el('p', { className: 'cs-aviso-servicio', attrs: { hidden: '' } });
   const listaPaquetes = el('ul', { className: 'cs-lista' });
   const barraDescargas = el('div', {
     className: 'cs-fila-botones',
@@ -295,6 +296,12 @@ export function createActividadView(raiz) {
       return;
     }
     avisoDescargas.textContent = datos.error ? t('aj.paq.sinJd', { error: datos.error }) : '';
+    // Paso 3: JDownloader en «falla» se dice aquí mismo, con «Ver servicios».
+    if (!datos.error) {
+      import('../estadoApp.js').then(m =>
+        m.notaServicio(avisoServicioJd, 'jdownloader', t('actividad.jdFalla'))
+      );
+    }
     paquetes = datos.paquetes || [];
     cuentas.descargas = paquetes.filter(
       p => p.estado !== 'terminado' && p.estado !== 'incompleto'
@@ -1108,7 +1115,13 @@ export function createActividadView(raiz) {
       cargarCola();
     } else if (id === 'descargas') {
       // Primero lo enviado; las acciones (actualizar, vaciar) y el aviso del gestor, debajo.
-      panel.replaceChildren(arribaDescargas, listaPaquetes, avisoDescargas, barraDescargas);
+      panel.replaceChildren(
+        avisoServicioJd,
+        arribaDescargas,
+        listaPaquetes,
+        avisoDescargas,
+        barraDescargas
+      );
       pintarPaquetes();
       cargarPaquetes(true);
     } else if (id === 'avisos') {

@@ -79,11 +79,14 @@ export async function recorrido(nombre, fn, o = {}) {
   try {
     // Lo de fuera: tres sitios (tres «dominios»: 127.0.0.1/2/3), JDownloader y clipkeeper.
     const sitios = [];
-    for (const [i, op] of [
-      { letra: 'A', porPagina: 24, paginas: 2, albumes: true },
-      { letra: 'B', porPagina: 12, paginas: 2 },
-      { letra: 'C', porPagina: 10, paginas: 1 },
-    ].entries()) {
+    // `o.sitios`: otros sitios (mismas opciones que crearSitio) para un recorrido concreto.
+    for (const [i, op] of (
+      o.sitios || [
+        { letra: 'A', porPagina: 24, paginas: 2, albumes: true },
+        { letra: 'B', porPagina: 12, paginas: 2 },
+        { letra: 'C', porPagina: 10, paginas: 1 },
+      ]
+    ).entries()) {
       const s = crearSitio(op);
       servidores.push(s.srv);
       sitios.push({ ...s, letra: op.letra, url: await escuchar(s.srv, `127.0.0.${i + 1}`) });

@@ -1,6 +1,6 @@
 // Recorrido 4 · Ajustes, Explorar y Analizar enlace, en el teléfono y en escritorio:
 //   Ajustes (índice y sus secciones) → Búsqueda → Sitios: apagar el sitio C → buscar: el C ya no
-//   sale → Sistema → Diagnóstico → Explorar un listado del sitio A → Analizar el enlace de una
+//   sale → Diagnóstico → Explorar un listado del sitio A → Analizar el enlace de una
 //   ficha → página que no existe → escritorio: las mismas pantallas.
 import { esperar, recorrido } from '../lib/recorrido.mjs';
 
@@ -60,8 +60,13 @@ await recorrido(
       throw new Error(`se le pidió al sitio apagado (${C.estado.peticiones} veces)`);
     await auditar('buscar-sin-c');
 
-    paso('Sistema → Diagnóstico');
-    await pagina.goto(`${url}/#/ajustes/sistema`);
+    paso('Diagnóstico (sección propia desde 2.36): «Comprobar ahora»');
+    await pagina.goto(`${url}/#/ajustes/diagnostico`);
+    // Abrir no comprueba nada (estabilización 3): se pulsa.
+    await pagina
+      .locator('#ajustes-diagnostico')
+      .getByRole('button', { name: 'Comprobar ahora' })
+      .click();
     await pagina.locator('#ajustes-diagnostico .cs-diagnostico li').first().waitFor();
     await pagina.locator('#ajustes-diagnostico').evaluate(e => e.scrollIntoView());
     await auditar('diagnostico');

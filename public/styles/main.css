@@ -3085,3 +3085,20 @@ body:has(.dialog-overlay) cg-aviso {
   width: 100%;
   margin-bottom: var(--space-2);
 }
+
+/* Estabilización 3: un servicio de uso diario falla (banda arriba, discreta). */
+.aviso-servicios {
+  margin: 0 0 var(--space-3, 12px);
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--c-warning) 35%, transparent);
+}
+
+/* «Sin fotos de la web: el buscador no responde · Ver servicios», ahí mismo. */
+.cs-aviso-servicio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.9rem;
+  color: var(--c-warning);
+}

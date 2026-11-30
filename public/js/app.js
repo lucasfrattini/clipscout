@@ -286,6 +286,9 @@ async function initHealth() {
 
 /* ── Arranque ──────────────────────────────────────────────────────── */
 
+// Paso 4: los fallos de la interfaz se guardan en el servidor desde el principio.
+import('./estadoApp.js').then(m => m.iniciarReporteErrores());
+
 async function main() {
   // Instalación nueva (sin usuario ni datos): antes que nada, el asistente de primer arranque.
   const estado = await estadoAcceso();
@@ -315,6 +318,8 @@ async function main() {
   await aceptarAviso();
   if (!window.guiaVista('clipscout')) mostrarGuia();
   avisoSinCifrar();
+  // Estabilización 3: servicios en «falla» (banda) y fallos de la interfaz a Errores recientes.
+  import('./estadoApp.js').then(m => m.iniciarAvisoServicios());
   // CS-N5: el punto de «Actividad» y las notificaciones del sistema (si se pidieron).
   import('./avisos.js').then(m => m.iniciarAvisos());
   // ¿Versión nueva? Lo que ya sabe el servidor (él consulta la web una vez al día, no esto).

@@ -40,6 +40,8 @@ const RUTAS_API = [
   '/api/profiles',
   '/api/seguidas',
   '/api/actualizaciones',
+  '/api/servicios',
+  '/api/errores',
 ];
 
 const PANTALLAS = [
@@ -66,7 +68,9 @@ const PANTALLAS = [
     '#/ajustes/clipgeist',
     '#view-ajustes :is(.cc-ajustes-panel, .card, .cs-sitio)',
   ],
-  ['ajustes-sistema', '#/ajustes/sistema', '#ajustes-diagnostico'],
+  ['ajustes-sistema', '#/ajustes/sistema', '.cc-ajustes-panel .card'],
+  // 2.36: servicios y errores recientes (abrir no prueba nada: solo lee).
+  ['ajustes-diagnostico', '#/ajustes/diagnostico', '#ajustes-servicios .cs-servicio'],
 ];
 
 // Las capturas no enseñan los datos: imágenes, vídeos y fondos difuminados.

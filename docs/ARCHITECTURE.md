@@ -30,6 +30,8 @@ Browser  ──  public/  (no bundler, no framework, hash-routed views)
 │   programadas.js  scheduled searches                                 │
 │   paquetesJd.js   packages sent to JDownloader and their state       │
 │   proxySalida.js  outbound proxy health                              │
+│   servicios.js    outside services: state from real use, «Probar»     │
+│   erroresGuardados  grouped saved errors (errores.jsonl)             │
 │   profiles.js     reads/writes data/profiles.json                    │
 │   thumbnails.js   downloads and caches thumbnails IN MEMORY          │
 │   video.js        single-URL analysis                                │

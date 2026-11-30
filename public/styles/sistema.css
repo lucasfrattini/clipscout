@@ -103,3 +103,126 @@
   font-size: 13px;
   color: var(--c-warning);
 }
+
+/* ── Estabilización 3: Ajustes → Diagnóstico → Servicios y Errores recientes ── */
+.cs-servicios,
+.cs-errores {
+  list-style: none;
+  margin: var(--space-3) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.cs-servicio {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.cs-servicio:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.cs-servicio__marca {
+  font-weight: 700;
+  text-align: center;
+  color: var(--c-text-muted);
+}
+
+.cs-servicio--ok .cs-servicio__marca {
+  color: var(--c-success);
+}
+
+.cs-servicio--falla .cs-servicio__marca,
+.cs-servicio--falla .cs-servicio__estado {
+  color: var(--c-danger);
+}
+
+.cs-servicio__texto,
+.cs-error {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cs-servicio__cabeza,
+.cs-error__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.cs-servicio__estado,
+.cs-error__veces {
+  font-size: 0.85rem;
+  color: var(--c-text-muted);
+}
+
+.cs-servicio__detalle,
+.cs-servicio__pierde,
+.cs-servicio__arreglo {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.cs-servicio__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: 4px;
+}
+
+.cs-plegado summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--c-text-muted);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.cs-plegado__pre {
+  max-height: 200px;
+  overflow: auto;
+  margin: 4px 0 0;
+  padding: var(--space-2);
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Estabilización 3: tarjetas de Sistema plegadas (lo que casi nunca se toca). */
+.cs-tarjeta-plegada > .cs-tarjeta-plegada__cabeza {
+  cursor: pointer;
+  list-style: none;
+  position: relative;
+  padding-right: 32px;
+  min-height: 44px;
+}
+
+.cs-tarjeta-plegada > .cs-tarjeta-plegada__cabeza::-webkit-details-marker {
+  display: none;
+}
+
+.cs-tarjeta-plegada > .cs-tarjeta-plegada__cabeza::after {
+  content: '▸';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-text-subtle);
+  transition: transform var(--transition);
+}
+
+.cs-tarjeta-plegada[open] > .cs-tarjeta-plegada__cabeza::after {
+  transform: translateY(-50%) rotate(90deg);
+}

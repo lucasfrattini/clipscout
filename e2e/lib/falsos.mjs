@@ -38,11 +38,21 @@ export function crearSitio({
   paginas = 2,
   albumes = false,
   roto = false,
+  mayoriaConNombre = false,
+  videoEsPagina = false,
 } = {}) {
-  const estado = { peticiones: 0, roto };
-  // Un tercio lleva el nombre (S3: la mayoría NO es de quien se busca).
+  const estado = { peticiones: 0, roto, media: 0 };
+  // Un tercio lleva el nombre (S3: la mayoría NO es de quien se busca). Con `mayoriaConNombre`, al
+  // revés: dos de cada tres lo llevan y el resto es de otra persona que comparte el apellido
+  // (2.36: con una persona, el botón principal deja fuera a esa otra aunque sea minoría).
   const titulo = n =>
-    n % 3 === 1 ? `Ana Pérez en la playa ${letra}${n}` : `Viaje de prueba ${letra}${n}`;
+    mayoriaConNombre
+      ? n % 3 === 0
+        ? `Luis Pérez en la playa ${letra}${n}`
+        : `Ana Pérez en el lago ${letra}${n}`
+      : n % 3 === 1
+        ? `Ana Pérez en la playa ${letra}${n}`
+        : `Viaje de prueba ${letra}${n}`;
   // Duración distinta por sitio: así lo repetido es solo lo repetido de verdad (mismo enlace).
   const desfase = letra.charCodeAt(0) - 64;
   const srv = http.createServer(async (req, res) => {
@@ -97,6 +107,9 @@ export function crearSitio({
       return res.end(png(COLORES[n % COLORES.length]));
     }
     if (url.pathname.startsWith('/media/')) {
+      estado.media += 1;
+      // `videoEsPagina`: el «vídeo» es una página (pide iniciar sesión): no se puede descargar.
+      if (videoEsPagina) return html('<p>Inicia sesión para ver el vídeo</p>');
       res.writeHead(200, { 'Content-Type': 'video/mp4', 'Content-Length': '1024' });
       return res.end(req.method === 'HEAD' ? undefined : Buffer.alloc(1024));
     }
@@ -128,8 +141,23 @@ export const perfilSitio = (nombre, base, { albumes = false } = {}) => ({
  * descargas, y cada enlace baja `bajandoMs` y queda terminado a los `terminaMs`. Así Actividad →
  * Descargas puede verse pasar de «en cola» a «terminado» con sus cifras.
  */
-export function crearJd({ bajandoMs = 1000, terminaMs = 4000 } = {}) {
-  const estado = { anadidos: [], capturador: [], descargas: [], llamadas: [], arrancado: false };
+export function crearJd({
+  bajandoMs = 1000,
+  terminaMs = 4000,
+  noSabe = null,
+  quitarTerminados = false,
+} = {}) {
+  // `quitarTerminados`: como JDownloader con «borrar lo terminado de la lista».
+  // `noSabe`: los enlaces que JDownloader «no sabe abrir» (RegExp): no entran en ninguna lista y
+  // se apuntan en `ventanas` (en el de verdad, cada uno abre «No se ha encontrado nada»).
+  const estado = {
+    anadidos: [],
+    capturador: [],
+    descargas: [],
+    llamadas: [],
+    ventanas: [],
+    arrancado: false,
+  };
   let siguiente = 1;
   const uuid = () => siguiente++;
   const paquete = (lista, nombre, saveTo) => {
@@ -166,12 +194,18 @@ export function crearJd({ bajandoMs = 1000, terminaMs = 4000 } = {}) {
     } catch {
       params = [];
     }
+    // `mudo`: JDownloader cerrado (corta la conexión sin contestar).
+    if (estado.mudo) return req.socket.destroy();
     estado.llamadas.push(ruta);
     const responder = data => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ data }));
     };
     const filtro = params[0] || {};
+    if (quitarTerminados) {
+      for (const p of estado.descargas) p.enlaces = p.enlaces.filter(l => !vistaEnlace(l).finished);
+      estado.descargas = estado.descargas.filter(p => p.enlaces.length);
+    }
     switch (ruta) {
       case '/jd/version':
         return responder(48637);
@@ -189,8 +223,13 @@ export function crearJd({ bajandoMs = 1000, terminaMs = 4000 } = {}) {
         for (const url of String(c.links || '')
           .split(/\s+/)
           .filter(Boolean)) {
+          if (noSabe?.test(url)) {
+            estado.ventanas.push(url);
+            continue;
+          }
           p.enlaces.push({ uuid: uuid(), url, job, paquete: p.uuid });
         }
+        estado.capturador = estado.capturador.filter(x => x.enlaces.length);
         return responder({ id: job });
       }
       case '/linkgrabberv2/queryLinkCrawlerJobs':

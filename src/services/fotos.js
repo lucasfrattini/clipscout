@@ -306,6 +306,8 @@ async function buscarAlbumes(q, { signal, web = true, alias = [] } = {}) {
   if (web && infoWeb.disponible) {
     const album = await albumWeb(termino, { signal, alias }).catch(error => {
       logger.warn(`Fotos (web): ${error.message}`);
+      // Paso 3: la pantalla dice que falta la web por el buscador, no un «nada» mudo.
+      infoWeb = { ...infoWeb, error: true };
       return null;
     });
     if (album) {

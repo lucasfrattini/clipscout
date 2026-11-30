@@ -496,6 +496,11 @@ export function createBuscarView(root) {
    * sitio tarde su tiempo máximo en dar «error». El servidor lo comprueba cada minuto; aquí se
    * pregunta al abrir, al buscar y mientras se mira la pantalla.
    */
+  // Paso 3: «Sin resultados de la web: el buscador web no responde · Ver servicios».
+  const avisoServicio = el('p', {
+    className: 'cs-aviso-servicio',
+    attrs: { hidden: '', role: 'status' },
+  });
   const avisoProxy = el('div', {
     className: 'cs-aviso-proxy',
     attrs: { role: 'alert', hidden: '' },
@@ -768,7 +773,15 @@ export function createBuscarView(root) {
     cabecera,
     el('div', {
       className: 'buscar',
-      children: [avisoDisco, avisoProxy, recientes, otras, zonaInicio, zonaResultados],
+      children: [
+        avisoDisco,
+        avisoProxy,
+        avisoServicio,
+        recientes,
+        otras,
+        zonaInicio,
+        zonaResultados,
+      ],
     }),
     barraSeleccion
   );
@@ -1665,6 +1678,13 @@ export function createBuscarView(root) {
     pintarResultados();
     comprobarBiblioteca(false);
     comprobarEnviados();
+    // Se pidió la web y no trajo nada: si es porque el buscador web falla, se dice aquí mismo.
+    const web = estado.get(ID_WEB);
+    if (web && !(web.total > 0)) {
+      import('../estadoApp.js').then(m =>
+        m.notaServicio(avisoServicio, 'searxng', t('buscar.webFalla'))
+      );
+    } else avisoServicio.hidden = true;
   }
 
   /** Vacía lo de la búsqueda anterior antes de mirar otra. */

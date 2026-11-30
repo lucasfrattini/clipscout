@@ -12,6 +12,7 @@ import { el, toast } from '../dom.js';
 import { t, tp } from '../i18n/index.js';
 import { abrirHoja } from '../hojas.js';
 import { albumLlevaNombre, personaDe } from '../fotosModelo.js';
+import { pareceNombre } from '../buscarModelo.js';
 
 const normal = s =>
   String(s || '')
@@ -46,11 +47,15 @@ export function abrirFotos(c) {
   // Lo buscado y, si es una persona de clipkeeper, sus alias: el álbum que no lleva ninguno no se
   // elige solo y lo dice («sin el nombre»).
   let nombres = [c.q];
-  const llevaNombre = a => albumLlevaNombre(a, nombres);
+  // Solo si lo buscado es una persona (forma de nombre o de clipkeeper), como en Buscar: con un
+  // término cualquiera («Playa») se elige todo como siempre.
+  let esPersona = pareceNombre(c.q);
+  const llevaNombre = a => !esPersona || albumLlevaNombre(a, nombres);
 
   const estado = el('p', { className: 'fotos__estado', attrs: { role: 'status' } });
   const notas = el('p', { className: 'fotos__notas' });
   const rejilla = el('ul', { className: 'fotos__rejilla' });
+  const avisoWeb = el('p', { attrs: { hidden: '' } });
   const selPersona = el('select', {
     className: 'input',
     attrs: { 'aria-label': t('fotos.persona') },
@@ -78,7 +83,7 @@ export function abrirFotos(c) {
   const hoja = abrirHoja({
     titulo: t('fotos.titulo', { q: c.q }),
     clase: 'fotos',
-    contenido: [estado, notas, rejilla],
+    contenido: [estado, notas, avisoWeb, rejilla],
     pie: [campoPersona, mandar],
   });
 
@@ -187,6 +192,7 @@ export function abrirFotos(c) {
     if (propia >= 0) {
       selPersona.value = String(propia);
       nombres = [c.q, personas[propia].nombre, ...(personas[propia].alias || [])];
+      esPersona = true;
     }
     const sinLista = !conectado || personas.length === 0;
     selPersona.hidden = sinLista;
@@ -209,6 +215,12 @@ export function abrirFotos(c) {
       notas.textContent = fallidos.length
         ? t('fotos.fallaron', { lista: fallidos.join(', ') })
         : '';
+      // Paso 3: sin fotos de la web porque el buscador falla: se dice aquí, con «Ver servicios».
+      if (r.web?.error) {
+        import('../estadoApp.js').then(m =>
+          m.notaServicio(avisoWeb, 'searxng', t('fotos.webFalla'))
+        );
+      }
       // Lo que no tengo y lleva el nombre, elegido de entrada: así suele bastar un toque. Lo que no
       // lleva el nombre completo se elige a mano (30/11).
       await personasListas;

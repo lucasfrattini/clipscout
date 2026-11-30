@@ -122,10 +122,13 @@ progress, real cancellation and export.
 - **Safe to run**: SSRF protection, per-host throttling, rate limiting, memory
   and time caps. English and Spanish interface; API errors carry a `codigo` and come in the
   language of the request.
-- **Diagnostics** (_Settings → System_): what works and what doesn't (settings, data folder, disk
-  space, built-in browser, outbound proxy, download manager, connected apps), the latest log lines and a
-  downloadable report with no paths, file names or keys. `GET /api/salud` is an honest health
-  check (no login).
+- **Diagnostics** (_Settings → Diagnostics_): every outside service clipscout depends on
+  (JDownloader, SearXNG, outbound proxy, connected apps, built-in browser, search sites, version
+  notices, disk) with its state, what you lose and how to fix it, taken from real use (opening
+  the screen tests nothing; **Test** does), and a discreet banner when a daily one fails. **Recent
+  errors** keeps what failed (server, background jobs, services and the screen), grouped, with
+  **Copy** for support. Plus the on-demand checks, the latest log lines and a downloadable report
+  with no paths, file names or keys. `GET /api/salud` is an honest health check (no login).
 - **Updates and privacy** (_Settings → System → About_): a dot on **Apps** when there is a new
   version (once a day it downloads one file with the versions and sends nothing; it can be
   switched off), and **What leaves this computer**, the list of every outgoing connection.
@@ -462,7 +465,12 @@ work on what was already found and never start a new crawl.
 
 ## Troubleshooting
 
-**Something fails and you don't know why.** _Settings → System → Diagnostics_ says what is
+**JDownloader opens many “Nothing found” windows.** Since 2.36 clipscout only sends a rescued
+direct file after checking it answers as a video, and stops rescuing a site whose rescue failed.
+JDownloader's API has no per-request switch to silence that window; if it still shows up, look in
+JDownloader's _Settings → Advanced Settings_ for the link grabber / bubble notification options.
+
+**Something fails and you don't know why.** _Settings → Diagnostics_ says what is
 broken (for example, an outbound proxy that stopped answering) and **Download report** gives a
 zip you can attach when asking for help. The log is in `data/registro/` (5 MB × 3).
 

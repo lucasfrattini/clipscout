@@ -3,8 +3,8 @@
  * (tests/fase3-interfaz.test.js).
  */
 
-/** Ajustes en 4 secciones; las direcciones viejas (#/ajustes/sitios…) siguen llevando a su sitio. */
-export const SECCIONES_AJUSTES = ['busqueda', 'descargas', 'clipgeist', 'sistema'];
+/** Ajustes en 5 secciones (Diagnóstico desde 2.36); las direcciones viejas (#/ajustes/sitios…) siguen llevando a su sitio. */
+export const SECCIONES_AJUSTES = ['busqueda', 'descargas', 'clipgeist', 'sistema', 'diagnostico'];
 const SECCION_VIEJA = {
   sitios: 'busqueda',
   busqueda: 'busqueda',
@@ -17,6 +17,9 @@ const SECCION_VIEJA = {
   copia: 'sistema',
   apariencia: 'sistema',
   acerca: 'sistema',
+  diagnostico: 'diagnostico',
+  servicios: 'diagnostico',
+  errores: 'diagnostico',
   sistema: 'sistema',
 };
 

@@ -448,6 +448,8 @@ function segunLoApuntado(id, base, idioma) {
 function final(s) {
   const { _donde, ...resto } = s;
   void _donde;
+  // Sin configurar, «qué se pierde» ya lo dice todo: no repetirlo en el detalle.
+  if (resto.detalle && resto.detalle === resto.que_se_pierde) resto.detalle = '';
   if (resto.estado === 'ok' || resto.estado === 'comprobando') {
     resto.que_se_pierde = null;
     resto.como_arreglarlo = null;

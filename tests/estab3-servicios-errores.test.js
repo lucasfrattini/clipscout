@@ -276,7 +276,9 @@ test('errores: los de la interfaz, sin consultas ni claves, con tope por minuto'
   const e = errores[0];
   assert.equal(e.origen, 'interfaz');
   assert.equal(e.donde, '#/buscar', 'sin lo buscado');
-  assert.doesNotMatch(e.mensaje, /token=abc/);
+  assert.equal(e.mensaje, 'La pantalla tuvo un fallo inesperado.', 'claro, sin jerga');
+  assert.match(e.detalle, /TypeError: x is undefined/, 'lo técnico, en el detalle');
+  assert.doesNotMatch(e.detalle, /token=abc/);
   assert.doesNotMatch(e.detalle, /cgc_a|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/);
   // Tope: 5 por minuto (ERRORES_INTERFAZ_POR_MINUTO); el resto se acepta y se tira.
   for (let i = 0; i < 10; i++) {

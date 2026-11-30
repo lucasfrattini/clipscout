@@ -14,13 +14,15 @@ Capturas de cada pantalla y registros: `e2e/salida/ultimo/<recorrido>/` (fuera d
 
 ## Qué cubre
 
-| Fichero                               | Flujo                                                                                                                                                                                                                                             |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `recorridos/01-acceso.mjs`            | Instalación nueva: asistente por la interfaz (contraseña corta, JDownloader, sitios, apps, móvil), aviso legal (título a la vista), guía, «Más» → Salir, contraseña mala, buena; escritorio.                                                      |
-| `recorridos/02-buscar.mjs`            | Buscar en tres sitios: pestañas por sitio y sus cifras, tandas («Ver más»), filtros, «Recoger», «Descargar los que llevan el nombre» a JDownloader, Actividad → Descargas hasta «28 de 28 terminados», escaneo en clipkeeper, Avisos; escritorio. |
-| `recorridos/03-programadas-fotos.mjs` | Fotos: sin persona no manda nada; con persona, un paquete por álbum y lo esperado en clipkeeper. Programadas: crear, «Buscar ahora», pausar, reanudar, quitar; seguir a una persona de clipkeeper y dejar de seguir; escritorio.                  |
-| `recorridos/04-ajustes-explorar.mjs`  | Ajustes (índice y secciones), apagar un sitio y que deje de buscarse, Diagnóstico, Explorar un listado, Analizar el enlace de una ficha, página 404; escritorio.                                                                                  |
-| `../tests/e2e/humo.mjs`               | La prueba de humo de siempre (alta automática de un sitio, selección, «Recoger», compartir, «Parar», medidas de una mano).                                                                                                                        |
+| Fichero                               | Flujo                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recorridos/01-acceso.mjs`            | Instalación nueva: asistente por la interfaz (contraseña corta, JDownloader, sitios, apps, móvil), aviso legal (título a la vista), guía, «Más» → Salir, contraseña mala, buena; escritorio.                                                                                                                      |
+| `recorridos/02-buscar.mjs`            | Buscar en tres sitios: pestañas por sitio y sus cifras, tandas («Ver más»), filtros, «Recoger», «Descargar los que llevan el nombre» a JDownloader, Actividad → Descargas hasta «28 de 28 terminados», escaneo en clipkeeper, Avisos; escritorio.                                                                 |
+| `recorridos/03-programadas-fotos.mjs` | Fotos: sin persona no manda nada; con persona, un paquete por álbum y lo esperado en clipkeeper. Programadas: crear, «Buscar ahora», pausar, reanudar, quitar; seguir a una persona de clipkeeper y dejar de seguir; escritorio.                                                                                  |
+| `recorridos/04-ajustes-explorar.mjs`  | Ajustes (índice y secciones), apagar un sitio y que deje de buscarse, Diagnóstico, Explorar un listado, Analizar el enlace de una ficha, página 404; escritorio.                                                                                                                                                  |
+| `recorridos/05-servicios-errores.mjs` | Ajustes → Diagnóstico: servicios con su estado (abrir no llama a nada), JDownloader se cae → «Probar» con qué se pierde y cómo arreglarlo, banda en Buscar, aviso en Actividad → Descargas, Errores recientes (servicio y pantalla, «Ver detalle», «Copiar», «Borrar»), Sistema corto en el teléfono; escritorio. |
+| `recorridos/06-persona-rescate.mjs`   | Buscar una persona donde la mayoría lleva el nombre: el botón principal deja fuera a los demás y «Descargar todo» confirma; lo que JDownloader no sabe abrir no se rescata si su «vídeo» es una página (paquete «incompleto», sin ventanas de más); escritorio.                                                   |
+| `../tests/e2e/humo.mjs`               | La prueba de humo de siempre (alta automática de un sitio, selección, «Recoger», compartir, «Parar», medidas de una mano).                                                                                                                                                                                        |
 
 `tests/e2e/desplazamiento.mjs` necesita WebKit (no arranca en el servidor): va aparte, con
 `npm run e2e:webkit`.
@@ -39,8 +41,9 @@ claves i18n, «{variable}») o más de 3000 nodos. Las excepciones se dan una a 
 - `servidor-e2e.js`: el punto de entrada de las pruebas (el mismo `server.js` con otro nombre: un
   cron del servidor mata los procesos «node server.js» y el Chromium de Playwright cada 5 min).
 - `lib/instancia.mjs`: arrancar y parar clipscout con sus datos en una carpeta; cuenta por API.
-- `lib/falsos.mjs`: tres sitios (Sitio A/B/C en 127.0.0.1/2/3, A con álbumes), un JDownloader con
-  su capturador y su lista de descargas que terminan de verdad, y un clipkeeper con el protocolo
+- `lib/falsos.mjs`: tres sitios (Sitio A/B/C en 127.0.0.1/2/3, A con álbumes; opciones
+  `mayoriaConNombre` y `videoEsPagina`), un JDownloader con su capturador y su lista de descargas que
+  terminan de verdad (opciones `noSabe`, `quitarTerminados` y `estado.mudo` para «cerrado»), y un clipkeeper con el protocolo
   crew (personas «Ana Pérez» y «Berta Gómez»).
 - `lib/recorrido.mjs`: el arnés (datos temporales que se borran siempre, tope de 200 s por fichero,
   limpieza por PID, captura del fallo).

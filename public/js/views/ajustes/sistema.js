@@ -420,7 +420,9 @@ export function tarjetaDiagnostico() {
     }
   });
 
-  comprobar();
+  // Estabilización 3: abrir la pantalla no lanza pruebas (llamaban al gestor, a las apps y
+  // arrancaban el navegador cada vez). Se comprueba al pulsar.
+  estado.textContent = t('aj.diag.sinComprobar');
   return tarjeta({
     id: 'ajustes-diagnostico',
     titulo: t('aj.diag.titulo'),

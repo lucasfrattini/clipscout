@@ -72,6 +72,7 @@ comparan en tiempo constante.
 | `POST`   | `/api/crew/v1/mejorar/{trabajo}/enviar` | Mandar los elegidos (C5)                                             |
 | `POST`   | `/api/crew/v1/reenviar`                 | Volver a descargar (C6)                                              |
 | `GET`    | `/api/crew/v1/recuento`                 | Cuántos tiene cada sitio de un término (C7)                          |
+| `GET`    | `/api/crew/v1/errores`                  | Errores guardados (estabilización 3)                                 |
 
 `GET /conexiones` y `DELETE /conexiones/{id}` piden la clave de administración. clipscout llama a
 clipkeeper a `POST /buscar` («¿ya lo tengo?»), `GET /destinos`, `POST /reglas` y `POST /escanear`
@@ -479,3 +480,46 @@ Estructura de fotos en disco (C3): `<carpeta de la persona>/<carpeta_fotos>/<Ál
 - Al apartar, sustituir o restaurar fotos, clonbuster manda los mismos eventos que con vídeos
   (`archivo.movido` con `{origen, destino, cid}`; `archivo.borrado` al eliminar de la papelera).
   Sustituir una foto no llama a `POST /api/crew/v1/heredar` (las fichas son de vídeos).
+
+## Estabilización 3 (2026-11): servicios de fuera y errores guardados (clipscout 2.36)
+
+Contratos comunes de las cuatro apps (`ESTAB3-SPEC`). Todo es local: nada sale del equipo.
+
+### `GET /api/servicios` y `POST /api/servicios/{id}/probar` (sesión o clave de administración)
+
+`{"servicios": [{id, nombre, estado: "ok"|"falla"|"sin_configurar"|"desactivado"|"comprobando",
+para_que, detalle, que_se_pierde, como_arreglarlo, ultimo_ok, ultimo_error, accion: {texto, ruta}
+| null}]}`, en el idioma de `Accept-Language`. clipscout añade `diario` (si falla, banda en la
+cabecera), `estado_texto` y `detalle_tecnico` (para «Ver detalle»). El estado sale de lo que pasó
+al USAR cada servicio (se guarda en `<datos>/servicios.json`): abrir la pantalla no llama a nada;
+`probar` sí, con tope (`SERVICIOS_PROBAR_MS`, 10 s) y devuelve ese servicio recién comprobado. Un
+id que no existe → `404`. Con una clave de conexión → `403`.
+
+Servicios de clipscout y cómo se sabe su estado:
+
+| id                     | Qué es                         | Se apunta al…                                                         | «Probar»                           |
+| ---------------------- | ------------------------------ | --------------------------------------------------------------------- | ---------------------------------- |
+| `jdownloader`          | El gestor de descargas         | cada llamada a SU dirección (no contestar = falla; un error HTTP, no) | `/jd/version` y la carpeta         |
+| `searxng`              | Búsqueda web y fotos de la web | cada consulta (parar a mano no cuenta)                                | una búsqueda «test»                |
+| `proxy`                | El proxy de salida             | su vigilancia de cada minuto (túnel CONNECT)                          | un túnel                           |
+| `clipkeeper` (y otras) | Cada app conectada             | cada llamada con su clave (sin respuesta, 5xx o 401 en `/status`)     | `GET /status`                      |
+| `navegador`            | Chromium interno               | cada arranque                                                         | arrancarlo                         |
+| `sitios`               | Resumen de los sitios          | la salud de cada búsqueda y los fallos en JDownloader (S7/S8)         | la portada de cada sitio encendido |
+| `actualizaciones`      | `versiones.json` de la web     | la consulta diaria                                                    | consultarla                        |
+| `disco`                | El disco de datos              | su medida de cada minuto                                              | medir                              |
+
+SerpApi no se usa. Al arrancar (`SERVICIOS_ARRANQUE_MS`, 15 s) y al cambiar la dirección de
+JDownloader, SearXNG o el proxy, se prueba una vez lo que aún no tiene datos.
+
+### Errores guardados
+
+- `<datos>/errores.jsonl`, una línea por error AGRUPADO (mismo `origen` + `donde` + `mensaje`):
+  `{id, fecha, origen: "servidor"|"interfaz"|"trabajo"|"servicio", donde, mensaje, mensaje_en?,
+detalle, veces, ultima}`. Como mucho 500 entradas y 2 MB (salen las que hace más que no pasan);
+  sin claves, testigos ni contraseñas; con el disco crítico no se escribe (queda en memoria).
+- `GET /api/errores?desde=<ISO>&limite=<n>` → `{errores: [...], total}` (de lo más reciente a lo
+  más viejo); `DELETE /api/errores` → `{borrados}` (sesión o clave de administración).
+- `POST /api/errores/interfaz` `{tipo: "error"|"promesa"|"aviso", mensaje, donde, detalle}` (sesión):
+  → `202`. Como mucho `ERRORES_INTERFAZ_POR_MINUTO` (30) por minuto; `donde` es solo la pantalla.
+- **Protocolo**: `GET /api/crew/v1/errores` (clave de conexión o de administración; está en la lista
+  de permisos) responde lo mismo que `GET /api/errores`, para que una app pueda enseñar los de todas.

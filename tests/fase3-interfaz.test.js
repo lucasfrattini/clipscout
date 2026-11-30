@@ -26,9 +26,17 @@ test.after(() => {
 
 /* ── Navegación: Ajustes en 4 secciones y las direcciones viejas ───────── */
 
-test('Ajustes: 4 secciones y cada dirección vieja lleva a la suya', async () => {
+test('Ajustes: 5 secciones (Diagnóstico desde 2.36) y cada dirección vieja lleva a la suya', async () => {
   const { SECCIONES_AJUSTES, seccionAjustes } = await cargar();
-  assert.deepEqual(SECCIONES_AJUSTES, ['busqueda', 'descargas', 'clipgeist', 'sistema']);
+  assert.deepEqual(SECCIONES_AJUSTES, [
+    'busqueda',
+    'descargas',
+    'clipgeist',
+    'sistema',
+    'diagnostico',
+  ]);
+  assert.equal(seccionAjustes('servicios'), 'diagnostico');
+  assert.equal(seccionAjustes('errores'), 'diagnostico');
   const viejas = {
     sitios: 'busqueda',
     busqueda: 'busqueda',

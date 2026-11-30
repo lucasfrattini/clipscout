@@ -128,8 +128,16 @@ router.post(
         donde: String(b.donde || '')
           .replace(/[?&].*$/, '')
           .slice(0, 60),
-        mensaje: erroresGuardados.sinConsulta(String(b.mensaje || '').slice(0, 300)),
-        detalle: `${tipo}: ${erroresGuardados.sinConsulta(String(b.detalle || '').slice(0, 2000))}`,
+        // Un aviso que vio la persona ya es una frase clara; un fallo del código («Cannot read
+        // properties…») no: se dice claro y lo técnico va al detalle («Ver detalle»).
+        mensaje:
+          tipo === 'aviso'
+            ? erroresGuardados.sinConsulta(String(b.mensaje || '').slice(0, 300))
+            : 'La pantalla tuvo un fallo inesperado.',
+        mensajeEn: tipo === 'aviso' ? '' : 'The screen hit an unexpected error.',
+        detalle: `${tipo}: ${erroresGuardados.sinConsulta(
+          `${String(b.mensaje || '').slice(0, 300)}\n${String(b.detalle || '').slice(0, 2000)}`
+        )}`,
       });
     }
     res.status(202).json({ ok: true });

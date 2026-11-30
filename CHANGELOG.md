@@ -1,5 +1,36 @@
 # Cambios
 
+## 2.36.0
+
+Estabilización 3: servicios de fuera a la vista, errores guardados y los pendientes.
+
+- **Con un nombre de persona, solo lo que lo lleva entero** (caso real del 30/11: una búsqueda de
+  dos palabras mandó 152 fichas a su carpeta, muchas de otras personas que compartían una palabra).
+  Si lo buscado es una persona de clipkeeper o tiene forma de nombre (2–5 palabras), el botón
+  principal de Buscar manda SOLO los que lo llevan (criterio de Recoger: todas las palabras, alias o
+  el nombre junto), aunque sean mayoría; «Descargar todo» pasa al «⋯» y confirma cuántos no lo
+  llevan. Las programadas y «Seguir» nunca mandan nada sin el nombre (aunque no se marcara). En
+  Fotos, el álbum sin el nombre completo no va elegido y lo dice («Sin el nombre»).
+- **Servicios** (Ajustes → **Diagnóstico**, sección nueva): JDownloader, SearXNG, proxy de salida,
+  clipkeeper (y otras apps), navegador interno, sitios, aviso de versiones y disco, cada uno con su
+  estado (icono y texto), para qué sirve, qué se pierde, cómo arreglarlo, «Probar» y su acción. El
+  estado sale del uso real y se guarda (`servicios.json`): abrir la pantalla no llama a nada. Si uno
+  de uso diario falla, banda discreta arriba con «Ver servicios»; Buscar (toda la web), Fotos (web)
+  y Actividad → Descargas lo dicen ahí mismo. `GET /api/servicios`, `POST /api/servicios/{id}/probar`.
+- **Errores recientes**: cada 5xx, fallo sin manejar, trabajo de fondo que falla, servicio que falla
+  y error de la pantalla (también los avisos de error) queda en `errores.jsonl`, agrupado, con
+  «Ver detalle», «Copiar» y «Borrar». `GET|DELETE /api/errores`, `POST /api/errores/interfaz`,
+  `GET /api/crew/v1/errores` (docs/CREW.md).
+- **JDownloader sin ventanas de más**: el rescate solo manda un fichero directo que responde como
+  vídeo (tipo o primeros bytes; una página o un 403 ya no), no vuelve a rescatar solo un sitio cuyo
+  rescate falló (7 días; «Reintentar» sí), un salto va tal cual solo si JDownloader tiene módulo
+  para su sitio, como mucho 20 fichas por paquete, y lo que JDownloader rechaza en silencio deja el
+  paquete «incompleto». La comprobación vale también para los caídos y los sitios «fichero directo».
+- **Ajustes → Sistema** pasa de ~4.400 a ~2.400 px en el teléfono: el diagnóstico tiene sección propia
+  y lo que casi nunca se toca va plegado. Diagnóstico ya no lanza sus comprobaciones al abrirlo
+  («Comprobar ahora»).
+- Recorridos nuevos: `05-servicios-errores` y `06-persona-rescate`.
+
 ## 2.35.3
 
 - Actividad → Descargas: los envíos que acabaron mal (con error o incompletos) se pueden **descartar**:

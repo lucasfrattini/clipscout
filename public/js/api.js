@@ -496,6 +496,13 @@ export const recoger = {
 /** Fase 5: diagnóstico, copia de la suite y versiones (Ajustes → Sistema). */
 export const sistema = {
   diagnostico: () => request('/diagnostico'),
+  // Paso 3: servicios de fuera (abrir no prueba nada; «Probar» sí)
+  servicios: () => request('/servicios'),
+  probarServicio: id =>
+    request(`/servicios/${encodeURIComponent(id)}/probar`, { method: 'POST', body: '{}' }),
+  // Paso 4: errores guardados
+  errores: (limite = 100) => request(`/errores?limite=${limite}`),
+  borrarErrores: () => request('/errores', { method: 'DELETE' }),
   registro: (lineas = 200) => request(`/diagnostico/registro?lineas=${lineas}`),
   actualizaciones: () => request('/actualizaciones'),
   privacidad: () => request('/privacidad'),

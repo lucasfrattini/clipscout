@@ -547,11 +547,11 @@ try {
   await pagina.keyboard.press('Escape');
   await esperar(400);
 
-  // Ajustes: índice de 4 secciones → Búsqueda → Sitios (interruptor y «⋯») → editor de sitio.
+  // Ajustes: índice de 5 secciones (Diagnóstico desde 2.36) → Búsqueda → Sitios (interruptor y «⋯») → editor de sitio.
   await pagina.locator('cg-barra-inferior a[href="#/ajustes"]').click();
   await pagina.locator('.cs-ajustes-indice a').first().waitFor();
   const secciones = await pagina.locator('.cs-ajustes-indice a').count();
-  if (secciones !== 4) throw new Error(`Ajustes tiene ${secciones} secciones (4 esperadas)`);
+  if (secciones !== 5) throw new Error(`Ajustes tiene ${secciones} secciones (5 esperadas)`);
   await medir(pagina, 'ajustes', '.cs-ajustes-indice a');
   await pagina.locator('.cs-ajustes-indice a[href="#/ajustes/busqueda"]').click();
   await pagina.locator('.cs-sitio').first().waitFor();
@@ -559,24 +559,43 @@ try {
 
   // Fase 5: Sistema → Diagnóstico (con sus comprobaciones), copia de la suite, versiones y «Qué
   // sale de este equipo». Las versiones apuntan a un puerto cerrado: ni red ni aviso.
-  await pagina.goto(`${base}/#/ajustes/sistema`);
+  // Desde 2.36 el diagnóstico tiene sección propia y no se lanza solo al abrirla.
+  await pagina.goto(`${base}/#/ajustes/diagnostico`);
+  await pagina
+    .locator('#ajustes-diagnostico')
+    .getByRole('button', { name: 'Comprobar ahora' })
+    .click();
   await pagina.locator('#ajustes-diagnostico .cs-diagnostico li').first().waitFor();
   const comprobaciones = await pagina.locator('#ajustes-diagnostico .cs-diagnostico li').count();
   if (comprobaciones < 5) throw new Error(`Diagnóstico: ${comprobaciones} comprobaciones`);
+  await pagina.locator('#ajustes-diagnostico').evaluate(e => e.scrollIntoView());
+  await medir(pagina, 'ajustes-diagnostico', null);
+  await pagina.goto(`${base}/#/ajustes/sistema`);
+  await pagina.locator('.cc-ajustes-panel .card').first().waitFor();
+  // Plegada desde 2.36: está en la página aunque no se vea hasta abrirla.
+  await pagina
+    .locator('#ajustes-copia a[href="/api/crew/v1/copia"]')
+    .waitFor({ state: 'attached' });
   // Plegado (S13 de la estabilización): está en la página aunque no se vea hasta abrirlo.
   await pagina.locator('#ajustes-acerca .cs-salientes li').first().waitFor({ state: 'attached' });
-  if ((await pagina.locator('#ajustes-acerca .cs-salientes li').count()) !== 7) {
-    throw new Error('«Qué sale de este equipo» no lista las 7 conexiones');
+  // La lista llega después de la tarjeta: se espera a que esté entera (como mucho 5 s).
+  await pagina
+    .waitForFunction(
+      () => document.querySelectorAll('#ajustes-acerca .cs-salientes li').length >= 7,
+      null,
+      { timeout: 5000 }
+    )
+    .catch(() => {});
+  const nSalientes = await pagina.locator('#ajustes-acerca .cs-salientes li').count();
+  if (nSalientes !== 7) {
+    throw new Error(`«Qué sale de este equipo» no lista las 7 conexiones (${nSalientes})`);
   }
-  await pagina.locator('#ajustes-copia a[href="/api/crew/v1/copia"]').waitFor();
   if (await pagina.locator('#boton-apps.cs-con-aviso').count()) {
     throw new Error('punto de versión nueva sin versión nueva');
   }
   await pagina.evaluate(() => window.scrollTo(0, 0));
   await medir(pagina, 'ajustes-sistema', '.cc-ajustes-panel .card');
   // Lo nuevo, ya en pantalla: también con controles de 44 px y sin desbordar.
-  await pagina.locator('#ajustes-diagnostico').evaluate(e => e.scrollIntoView());
-  await medir(pagina, 'ajustes-diagnostico', null);
   await pagina.locator('#ajustes-acerca').evaluate(e => e.scrollIntoView());
   await medir(pagina, 'ajustes-acerca', null);
   await capturar(pagina, 'ajustes-sistema');

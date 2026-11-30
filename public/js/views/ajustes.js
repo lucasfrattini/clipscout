@@ -21,6 +21,7 @@ import {
   tarjetaRespaldos,
 } from './ajustes/sistema.js';
 import { tarjetaSitios } from './ajustes/sitios.js';
+import { tarjetaErrores, tarjetaServicios } from './ajustes/diagnostico.js';
 import { abrirCalidadJd } from './ajustes/calidadJd.js';
 import { crearConexiones } from './ajustes/conexiones.js';
 
@@ -57,23 +58,26 @@ export function createAjustesView(raiz) {
     ],
     descargas: () => [tarjetaJd(), avisoMovido('descargas')],
     clipgeist: () => [tarjetaConexiones(), tarjetaClave()],
+    // Estabilización 3: Sistema medía ~4.400 px en el teléfono. Lo que casi nunca se toca va
+    // plegado (la tarjeta entera, con su título a la vista) y el diagnóstico tiene sección propia.
     sistema: () => [
-      tarjetaProxy(),
       tarjetaApariencia(),
       tarjetaNotificaciones(),
       tarjetaAcceso(),
-      tarjetaSesiones(),
-      tarjetaGeneral(),
-      tarjetaDisco(),
-      tarjetaDiagnostico(),
-      tarjetaRespaldos({ recargar: cargar }),
-      tarjetaCopiaSuite({ recargar: cargar }),
+      plegar(tarjetaProxy()),
+      plegar(tarjetaSesiones()),
+      plegar(tarjetaGeneral()),
+      plegar(tarjetaRespaldos({ recargar: cargar })),
+      plegar(tarjetaCopiaSuite({ recargar: cargar })),
       tarjetaAcercaDe({
         general,
         alCambiarVersiones: e =>
           window.dispatchEvent(new CustomEvent('clipscout:versiones', { detail: e })),
       }),
     ],
+    // Estabilización 3: servicios de fuera, errores recientes, comprobaciones y disco. Sale de
+    // Sistema, que en el teléfono medía ~4.400 px.
+    diagnostico: () => [tarjetaServicios(), tarjetaErrores(), tarjetaDiagnostico(), tarjetaDisco()],
   };
 
   const pedida = () => window.location.hash.replace(/^#\/ajustes\/?/, '').split('/')[0];
@@ -120,6 +124,25 @@ export function createAjustesView(raiz) {
         ],
       })
     );
+  }
+
+  /**
+   * Una tarjeta plegada: su cabecera (título y explicación) es lo que se pulsa para abrirla; el
+   * resto no cambia (mismos ids y controles, que siguen en la página aunque no se vean).
+   */
+  function plegar(tarjetaNodo) {
+    const cabeza = tarjetaNodo.querySelector(':scope > .card__header');
+    if (!cabeza) return tarjetaNodo;
+    const resumen = el('summary', {
+      className: 'card__header cs-tarjeta-plegada__cabeza',
+      children: [...cabeza.childNodes],
+    });
+    const plegada = el('details', {
+      className: `${tarjetaNodo.className} cs-tarjeta-plegada`,
+      attrs: tarjetaNodo.id ? { id: tarjetaNodo.id } : undefined,
+      children: [resumen, ...[...tarjetaNodo.children].filter(c => c !== cabeza)],
+    });
+    return plegada;
   }
 
   /** Dónde quedó lo que antes estaba aquí. */
