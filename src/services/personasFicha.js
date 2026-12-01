@@ -20,6 +20,8 @@ const { hostDe } = require('./web');
 
 const MAX_NOMBRES = 8; // por vídeo: más que eso es una lista de relacionados, no el reparto
 const MAX_SELECTOR = 300;
+const ETIQUETA_PAGINA =
+  /^(rank|ranking|rango|puesto|videos?|vídeos?|views?|vistas|visitas|fotos?|photos?|followers?|seguidores|subscribers?|suscriptores|likes?|me gusta)\b\W*[\d.,]+\s*[kmb]?$/i;
 
 /** Nombre limpio, o '' si no parece un nombre (vacío, número, demasiado largo). */
 function limpiarNombre(texto) {
@@ -28,9 +30,9 @@ function limpiarNombre(texto) {
     .trim();
   if (n.length < 2 || n.length > 60) return '';
   if (!/\p{L}/u.test(n)) return '';
-  // Etiquetas de la ficha que el selector también agarra («Rank: 111», «Videos 25», «Views: 3.2M»):
-  // un nombre de persona no lleva cifras ni dos puntos. Caso real (30/11): nueve «personas» así.
-  if (/\d|:/.test(n)) return '';
+  // Etiquetas de la ficha que el selector también agarra («Rank: 111», «Videos 25», «Views: 3.2M»).
+  // Caso real (30/11): nueve «personas» así. Las cifras sí valen en un nombre de usuario («Fresa141»).
+  if (n.includes(':') || ETIQUETA_PAGINA.test(n)) return '';
   return n;
 }
 
