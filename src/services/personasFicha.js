@@ -28,6 +28,9 @@ function limpiarNombre(texto) {
     .trim();
   if (n.length < 2 || n.length > 60) return '';
   if (!/\p{L}/u.test(n)) return '';
+  // Etiquetas de la ficha que el selector también agarra («Rank: 111», «Videos 25», «Views: 3.2M»):
+  // un nombre de persona no lleva cifras ni dos puntos. Caso real (30/11): nueve «personas» así.
+  if (/\d|:/.test(n)) return '';
   return n;
 }
 

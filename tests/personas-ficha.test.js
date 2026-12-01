@@ -39,6 +39,12 @@ test('el selector del sitio suma los nombres de su lista (sin números ni vacío
   assert.deepEqual(nombresDeFicha(html, '.reparto a'), ['Canal Uno', 'Carla Uno', 'Dora Dos']);
 });
 
+test('las etiquetas de la ficha con cifras o dos puntos no son personas («Rank: 111»)', () => {
+  const html =
+    '<div class="modelos"><a>Ana Ejemplo</a><a>Rank: 111</a><a>Rango: 8676</a><a>Videos 25</a><a>Views: 3.2M</a></div>';
+  assert.deepEqual(nombresDeFicha(html, '.modelos a'), ['Ana Ejemplo']);
+});
+
 test('un selector inválido o demasiado largo no se acepta', () => {
   assert.equal(limpiarSelector('.reparto a'), '.reparto a');
   assert.equal(limpiarSelector('a[href'), '');

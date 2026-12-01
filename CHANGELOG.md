@@ -1,5 +1,10 @@
 # Cambios
 
+## 2.36.2
+
+- «Personas en la ficha»: lo que agarra el selector con cifras o dos puntos («Rank: 111», «Videos 25») ya
+  no se manda como persona (el 30/11 llegaron a clipkeeper nueve «Rango: …»).
+
 ## 2.36.1
 
 - Una miniatura que un sitio de fuera ya no da (o que no es una imagen) deja de contar en Ajustes →
