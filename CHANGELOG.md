@@ -1,5 +1,11 @@
 # Cambios
 
+## 2.36.3
+
+- Buscar, en el teléfono: la línea de estado («Buscando en…») ya no se sale por la derecha. Al
+  cambiar sola mientras se busca, la página se ensanchaba y el teléfono la achicaba y agrandaba
+  todo el tiempo; ahora lo que no cabe acaba en «…».
+
 ## 2.36.2
 
 - «Personas en la ficha»: lo que agarra el selector con cifras o dos puntos («Rank: 111», «Videos 25») ya

@@ -1574,6 +1574,9 @@ html:not(.cg-seleccionando) .buscar__casilla {
   .buscar__estado > .buscar__estado-texto,
   .buscar__estado > .buscar__contador {
     flex: 0 0 auto;
+    /* Nunca más ancho que la línea: el estado cambia solo mientras se busca y, si se salía, el
+       teléfono achicaba y agrandaba la página a cada cambio. Lo que no cabe acaba en «…». */
+    max-width: 100%;
   }
   .buscar__estado {
     gap: 0 2px;
