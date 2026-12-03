@@ -1,5 +1,14 @@
 # Cambios
 
+## 2.37.0
+
+- Ajustes igual en las cuatro apps de Clipgeist: grupos (Búsqueda y descargas · Clipgeist · Cuenta y
+  seguridad · Sistema), mismos nombres y orden. «Clipgeist», «Sistema» y «Diagnóstico» se reparten en
+  Conexiones, Seguridad, General, Apariencia, Servicios, Copia de seguridad, Diagnóstico y Acerca de. La
+  «Clave de administración» se llama «Clave de API» y está en Seguridad. Las direcciones viejas llevan a
+  la sección nueva.
+- cg-ui 1.6.0.
+
 ## 2.36.3
 
 - Buscar, en el teléfono: la línea de estado («Buscando en…») ya no se sale por la derecha. Al

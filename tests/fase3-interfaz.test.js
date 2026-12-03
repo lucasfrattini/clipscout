@@ -24,29 +24,35 @@ test.after(() => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/* ── Navegación: Ajustes en 4 secciones y las direcciones viejas ───────── */
+/* ── Navegación: Ajustes como en las cuatro apps y las direcciones viejas ── */
 
-test('Ajustes: 5 secciones (Diagnóstico desde 2.36) y cada dirección vieja lleva a la suya', async () => {
-  const { SECCIONES_AJUSTES, seccionAjustes } = await cargar();
+test('Ajustes: las secciones de las cuatro apps (2.37) y cada dirección vieja lleva a la suya', async () => {
+  const { SECCIONES_AJUSTES, GRUPO_AJUSTES, seccionAjustes } = await cargar();
   assert.deepEqual(SECCIONES_AJUSTES, [
     'busqueda',
     'descargas',
-    'clipgeist',
-    'sistema',
+    'conexiones',
+    'seguridad',
+    'general',
+    'apariencia',
+    'servicios',
+    'copia',
     'diagnostico',
+    'acerca',
   ]);
-  assert.equal(seccionAjustes('servicios'), 'diagnostico');
-  assert.equal(seccionAjustes('errores'), 'diagnostico');
+  // Grupos en el orden de las cuatro apps: lo propio · Clipgeist · Cuenta y seguridad · Sistema.
+  assert.deepEqual(
+    [...new Set(SECCIONES_AJUSTES.map(s => GRUPO_AJUSTES[s]))],
+    ['propio', 'clipgeist', 'cuenta', 'sistema']
+  );
   const viejas = {
     sitios: 'busqueda',
-    busqueda: 'busqueda',
     jdownloader: 'descargas',
-    conexiones: 'clipgeist',
-    general: 'sistema',
-    seguridad: 'sistema',
-    copia: 'sistema',
-    apariencia: 'sistema',
-    acerca: 'sistema',
+    clipgeist: 'conexiones',
+    sistema: 'general',
+    errores: 'diagnostico',
+    servicios: 'servicios',
+    seguridad: 'seguridad',
   };
   for (const [vieja, nueva] of Object.entries(viejas)) {
     assert.equal(seccionAjustes(vieja), nueva, vieja);

@@ -570,12 +570,15 @@ try {
   if (comprobaciones < 5) throw new Error(`Diagnóstico: ${comprobaciones} comprobaciones`);
   await pagina.locator('#ajustes-diagnostico').evaluate(e => e.scrollIntoView());
   await medir(pagina, 'ajustes-diagnostico', null);
-  await pagina.goto(`${base}/#/ajustes/sistema`);
+  // 2.37: Copia de seguridad y Acerca de, cada una en su sección (como en las cuatro apps).
+  await pagina.goto(`${base}/#/ajustes/copia`);
   await pagina.locator('.cc-ajustes-panel .card').first().waitFor();
-  // Plegada desde 2.36: está en la página aunque no se vea hasta abrirla.
   await pagina
     .locator('#ajustes-copia a[href="/api/crew/v1/copia"]')
     .waitFor({ state: 'attached' });
+  await medir(pagina, 'ajustes-copia', '.cc-ajustes-panel .card');
+  await pagina.goto(`${base}/#/ajustes/acerca`);
+  await pagina.locator('.cc-ajustes-panel .card').first().waitFor();
   // Plegado (S13 de la estabilización): está en la página aunque no se vea hasta abrirlo.
   await pagina.locator('#ajustes-acerca .cs-salientes li').first().waitFor({ state: 'attached' });
   // La lista llega después de la tarjeta: se espera a que esté entera (como mucho 5 s).
@@ -594,7 +597,7 @@ try {
     throw new Error('punto de versión nueva sin versión nueva');
   }
   await pagina.evaluate(() => window.scrollTo(0, 0));
-  await medir(pagina, 'ajustes-sistema', '.cc-ajustes-panel .card');
+  await medir(pagina, 'ajustes-acerca-arriba', '.cc-ajustes-panel .card');
   // Lo nuevo, ya en pantalla: también con controles de 44 px y sin desbordar.
   await pagina.locator('#ajustes-acerca').evaluate(e => e.scrollIntoView());
   await medir(pagina, 'ajustes-acerca', null);

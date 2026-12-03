@@ -11,7 +11,7 @@ import { el, toast } from '../dom.js';
 import { alCambiarIdioma, cambiarIdioma, idiomaActual, IDIOMAS, t } from '../i18n/index.js';
 import { cambiarTema, temaGuardado, TEMAS } from '../tema.js';
 import { crearCabecera } from '../cabecera.js';
-import { seccionAjustes, SECCIONES_AJUSTES, fechaHora } from '../unaMano.js';
+import { GRUPO_AJUSTES, seccionAjustes, SECCIONES_AJUSTES, fechaHora } from '../unaMano.js';
 import {
   tarjetaAcercaDe,
   tarjetaCopiaSuite,
@@ -57,27 +57,22 @@ export function createAjustesView(raiz) {
       avisoMovido('programadas'),
     ],
     descargas: () => [tarjetaJd(), avisoMovido('descargas')],
-    clipgeist: () => [tarjetaConexiones(), tarjetaClave()],
-    // Estabilización 3: Sistema medía ~4.400 px en el teléfono. Lo que casi nunca se toca va
-    // plegado (la tarjeta entera, con su título a la vista) y el diagnóstico tiene sección propia.
-    sistema: () => [
-      tarjetaApariencia(),
-      tarjetaNotificaciones(),
-      tarjetaAcceso(),
-      plegar(tarjetaProxy()),
-      plegar(tarjetaSesiones()),
-      plegar(tarjetaGeneral()),
-      plegar(tarjetaRespaldos({ recargar: cargar })),
-      plegar(tarjetaCopiaSuite({ recargar: cargar })),
+    // 2.37: las secciones de las cuatro apps (antes Clipgeist · Sistema · Diagnóstico). La clave de
+    // API va en Seguridad, donde la buscan las otras apps al conectarse.
+    conexiones: () => [tarjetaConexiones()],
+    seguridad: () => [tarjetaClave(), tarjetaAcceso(), tarjetaSesiones()],
+    general: () => [tarjetaGeneral(), tarjetaNotificaciones(), plegar(tarjetaProxy())],
+    apariencia: () => [tarjetaApariencia()],
+    servicios: () => [tarjetaServicios()],
+    copia: () => [tarjetaRespaldos({ recargar: cargar }), tarjetaCopiaSuite({ recargar: cargar })],
+    diagnostico: () => [tarjetaErrores(), tarjetaDiagnostico(), tarjetaDisco()],
+    acerca: () => [
       tarjetaAcercaDe({
         general,
         alCambiarVersiones: e =>
           window.dispatchEvent(new CustomEvent('clipscout:versiones', { detail: e })),
       }),
     ],
-    // Estabilización 3: servicios de fuera, errores recientes, comprobaciones y disco. Sale de
-    // Sistema, que en el teléfono medía ~4.400 px.
-    diagnostico: () => [tarjetaServicios(), tarjetaErrores(), tarjetaDiagnostico(), tarjetaDisco()],
   };
 
   const pedida = () => window.location.hash.replace(/^#\/ajustes\/?/, '').split('/')[0];
@@ -98,7 +93,16 @@ export function createAjustesView(raiz) {
     const menu = el('nav', {
       className: 'cc-ajustes-menu cs-ajustes-indice',
       attrs: { 'aria-label': t('nav.ajustes') },
-      children: SECCIONES_AJUSTES.map(id =>
+      children: SECCIONES_AJUSTES.flatMap((id, i) => [
+        // El título del grupo antes de su primera sección, como en las cuatro apps.
+        ...(i === 0 || GRUPO_AJUSTES[SECCIONES_AJUSTES[i - 1]] !== GRUPO_AJUSTES[id]
+          ? [
+              el('span', {
+                className: 'cs-ajustes-grupo',
+                text: t(`aj.grupo.${GRUPO_AJUSTES[id]}`),
+              }),
+            ]
+          : []),
         el('a', {
           attrs: {
             href: `#/ajustes/${id}`,
@@ -108,8 +112,8 @@ export function createAjustesView(raiz) {
             el('span', { className: 'cs-ajustes-indice__nombre', text: t(`aj.sec.${id}`) }),
             el('small', { text: t(`aj.sec.${id}.detalle`) }),
           ],
-        })
-      ),
+        }),
+      ]),
     });
     raiz.replaceChildren(
       cabecera.nodo,

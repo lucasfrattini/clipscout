@@ -64,13 +64,16 @@ const PANTALLAS = [
     '#view-ajustes :is(.cc-ajustes-panel, .card, .cs-sitio)',
   ],
   [
-    'ajustes-clipgeist',
-    '#/ajustes/clipgeist',
+    'ajustes-conexiones',
+    '#/ajustes/conexiones',
     '#view-ajustes :is(.cc-ajustes-panel, .card, .cs-sitio)',
   ],
-  ['ajustes-sistema', '#/ajustes/sistema', '.cc-ajustes-panel .card'],
-  // 2.36: servicios y errores recientes (abrir no prueba nada: solo lee).
-  ['ajustes-diagnostico', '#/ajustes/diagnostico', '#ajustes-servicios .cs-servicio'],
+  ['ajustes-seguridad', '#/ajustes/seguridad', '.cc-ajustes-panel .card'],
+  ['ajustes-general', '#/ajustes/general', '.cc-ajustes-panel .card'],
+  // 2.37 (secciones de las cuatro apps): servicios aparte; abrir no prueba nada, solo lee.
+  ['ajustes-servicios', '#/ajustes/servicios', '#ajustes-servicios .cs-servicio'],
+  ['ajustes-diagnostico', '#/ajustes/diagnostico', '.cc-ajustes-panel .card'],
+  ['ajustes-acerca', '#/ajustes/acerca', '.cc-ajustes-panel .card'],
 ];
 
 // Las capturas no enseñan los datos: imágenes, vídeos y fondos difuminados.

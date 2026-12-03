@@ -17,7 +17,7 @@ await recorrido(
       ],
     });
 
-    paso('Diagnóstico: servicios con su estado, sin probar nada al abrir');
+    paso('Servicios: su estado, sin probar nada al abrir');
     // La dirección de JDownloader se guardó al preparar: se probó una vez en segundo plano.
     await esperarA(
       async () =>
@@ -25,7 +25,7 @@ await recorrido(
       { que: 'JDownloader «ok» tras guardarlo' }
     );
     const llamadasAntes = jd.estado.llamadas.length;
-    await pagina.goto(`${url}/#/ajustes/diagnostico`);
+    await pagina.goto(`${url}/#/ajustes/servicios`);
     const filaJd = pagina.locator('[data-servicio="jdownloader"]');
     await filaJd.waitFor();
     await pagina.getByText('Funciona').first().waitFor();
@@ -36,7 +36,7 @@ await recorrido(
       throw new Error('SearXNG debería salir «Sin configurar»');
     await esperar(800);
     if (jd.estado.llamadas.length !== llamadasAntes)
-      throw new Error('abrir Diagnóstico llamó a JDownloader');
+      throw new Error('abrir Servicios llamó a JDownloader');
     await auditar('diagnostico-servicios');
 
     paso('JDownloader se cae: «Probar» lo dice con el porqué');
@@ -117,18 +117,18 @@ await recorrido(
     await auditar('diagnostico-sin-errores');
     jd.estado.mudo = false;
 
-    paso('Sistema en el teléfono: más corto que antes (~4.400 px)');
-    await pagina.goto(`${url}/#/ajustes/sistema`);
+    paso('General en el teléfono: corto (lo de Sistema se repartió en secciones, 2.37)');
+    await pagina.goto(`${url}/#/ajustes/general`);
     await pagina.locator('.cc-ajustes-panel .card').first().waitFor();
     await esperar(800);
     const alto = await pagina.evaluate(() => document.documentElement.scrollHeight);
-    registro(`Ajustes → Sistema mide ${alto} px en el iPhone 13`);
-    if (alto > 2800) throw new Error(`Ajustes → Sistema sigue muy largo: ${alto} px`);
+    registro(`Ajustes → General mide ${alto} px en el iPhone 13`);
+    if (alto > 2800) throw new Error(`Ajustes → General sigue muy largo: ${alto} px`);
     await auditar('sistema-corto', { paginaCompleta: true });
 
-    paso('escritorio: Diagnóstico');
+    paso('escritorio: Servicios');
     const esc = await abrir({ escritorio: true });
-    await esc.pagina.goto(`${url}/#/ajustes/diagnostico`);
+    await esc.pagina.goto(`${url}/#/ajustes/servicios`);
     await esc.pagina.locator('[data-servicio="jdownloader"]').waitFor();
     await esperar(800);
     await esc.pagina.locator('[data-servicio="disco"]').waitFor();

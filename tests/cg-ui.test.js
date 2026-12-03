@@ -13,8 +13,8 @@ const path = require('node:path');
  * actualizan estas constantes (y las de los otros dos repos).
  */
 const MD5 = {
-  'cg-ui.css': '06496624492161b1982790e4f64df640',
-  'cg-ui.js': 'f08ba0dfbf62c552f59e6f0b62ebbc05',
+  'cg-ui.css': 'c3a50ebcb926e8ef0ecdc75f39e5a6d8',
+  'cg-ui.js': '2922f97031b90f718fbdbc42e5c48c31',
 };
 
 const dir = path.join(__dirname, '..', 'public', 'cg');

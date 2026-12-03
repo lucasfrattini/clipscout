@@ -14,7 +14,7 @@
   'use strict';
   if (window.cg && window.cg.version) return; // cargado dos veces: nada
 
-  const VERSION = '1.5.0';
+  const VERSION = '1.6.0';
   const raiz = document.documentElement;
 
   // ── Textos ────────────────────────────────────────────────────────────
@@ -781,11 +781,33 @@
         this._hoja.append(this._lista);
         document.body.append(this._hoja);
       }
+      // 1.6.0: «Más» igual en las cuatro apps: arriba lo de `[data-mas-cabeza]` (los iconos de las
+      // apps), luego los destinos y abajo lo de `[data-mas-pie]` (Ayuda, Salir). Son copias: un
+      // enlace navega solo; un botón con `data-accion` cierra la hoja y emite `cg-mas-accion`
+      // ({accion}) en la barra. `data-no-en-hoja`: destino solo de la barra lateral (escritorio).
+      const copia = sel => {
+        const n = this.querySelector(`:scope > ${sel}`);
+        if (!n) return [];
+        const c = n.cloneNode(true);
+        c.removeAttribute('hidden');
+        c.classList.add('cg-hoja-extra');
+        c.addEventListener('click', e => {
+          const x = e.target.closest && e.target.closest('a[href], [data-accion]');
+          if (!x) return;
+          this._hoja.cerrar();
+          if (x.hasAttribute('data-accion')) {
+            e.preventDefault();
+            emitir(this, 'cg-mas-accion', { accion: x.getAttribute('data-accion') });
+          }
+        });
+        return [c];
+      };
       // 1.5.0 (CK-UX-002): `data-grupo` en los destinos de «Más» los agrupa con un título.
       let grupoAnterior = null;
       this._lista.replaceChildren(
+        ...copia('[data-mas-cabeza]'),
         ...this._destinos()
-          .filter(n => n.hasAttribute('data-mas'))
+          .filter(n => n.hasAttribute('data-mas') && !n.hasAttribute('data-no-en-hoja'))
           .flatMap(n => {
             const grupo = n.getAttribute('data-grupo');
             const cab = grupo && grupo !== grupoAnterior
@@ -793,6 +815,7 @@
             grupoAnterior = grupo || grupoAnterior;
             return [...cab, this._filaMas(n)];
           }),
+        ...copia('[data-mas-pie]'),
       );
       this._hoja.abrir();
     }

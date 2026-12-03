@@ -118,7 +118,7 @@ export function marcarVersionNueva(estado) {
     enlace = document.createElement('a');
     enlace.id = 'apps-version-nueva';
     enlace.className = 'cg-boton cs-version-nueva';
-    enlace.href = '#/ajustes/sistema';
+    enlace.href = '#/ajustes/acerca';
     enlace.addEventListener('click', () => document.getElementById('hoja-apps')?.cerrar?.());
     acciones.prepend(enlace);
   }

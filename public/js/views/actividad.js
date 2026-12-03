@@ -52,14 +52,14 @@ export function createActividadView(raiz) {
     try {
       const [proxy, { sitios = [] }] = await Promise.all([ajustes.proxy(), ajustes.sitios()]);
       if (proxy.configurado && proxy.ok === false) {
-        hijos.push(aviso(t('proxy.caido'), t('proxy.revisar'), '#/ajustes/sistema'));
+        hijos.push(aviso(t('proxy.caido'), t('proxy.revisar'), '#/ajustes/general'));
       }
       // G2: poco espacio en el disco de datos.
       const disco = await ajustes.disco().catch(() => null);
       if (disco && disco.nivel !== 'ok') {
         const gb = Math.round((10 * disco.libre) / 1024 ** 3) / 10;
         hijos.push(
-          aviso(t(`disco.${disco.nivel}`, { gb }), t('disco.revisar'), '#/ajustes/sistema')
+          aviso(t(`disco.${disco.nivel}`, { gb }), t('disco.revisar'), '#/ajustes/diagnostico')
         );
       }
       // S7/S8: también los que nunca dieron nada o cuyas descargas fallan (si siguen encendidos).
@@ -985,8 +985,8 @@ export function createActividadView(raiz) {
       paquete_incompleto: '#/actividad/descargas',
       sitio_roto: '#/ajustes/busqueda',
       busqueda_terminada: '#/actividad/busquedas',
-      disco_bajo: '#/ajustes/sistema',
-      disco_critico: '#/ajustes/sistema',
+      disco_bajo: '#/ajustes/diagnostico',
+      disco_critico: '#/ajustes/diagnostico',
     })[a.tipo];
   function pintarAvisos() {
     if (!datosAvisos.avisos.length) {

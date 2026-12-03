@@ -102,7 +102,7 @@ function pintarBanda(caidos) {
       : t('servicios.banda.varios', { lista: caidos.map(s => s.nombre).join(', ') });
   const ver = document.createElement('a');
   ver.className = 'cg-boton';
-  ver.href = '#/ajustes/diagnostico';
+  ver.href = '#/ajustes/servicios';
   ver.textContent = t('servicios.ver');
   const cerrar = document.createElement('button');
   cerrar.type = 'button';
@@ -158,7 +158,7 @@ export async function notaServicio(nodo, id, texto) {
     const frase = document.createElement('span');
     frase.textContent = texto;
     const ver = document.createElement('a');
-    ver.href = '#/ajustes/diagnostico';
+    ver.href = '#/ajustes/servicios';
     ver.textContent = t('servicios.ver');
     nodo.replaceChildren(frase, ver);
     nodo.classList.add('cs-aviso-servicio');

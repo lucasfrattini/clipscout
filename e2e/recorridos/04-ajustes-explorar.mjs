@@ -116,7 +116,7 @@ await recorrido(
 
     paso('escritorio: Ajustes, Explorar y Analizar');
     const esc = await abrir({ escritorio: true });
-    for (const ruta of ['#/ajustes/busqueda', '#/ajustes/sistema', '#/explorer', '#/video']) {
+    for (const ruta of ['#/ajustes/busqueda', '#/ajustes/general', '#/explorer', '#/video']) {
       await esc.pagina.goto(`${url}/${ruta}`);
       await esc.pagina
         .locator(

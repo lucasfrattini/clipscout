@@ -4,23 +4,39 @@
  */
 
 /** Ajustes en 5 secciones (Diagnóstico desde 2.36); las direcciones viejas (#/ajustes/sitios…) siguen llevando a su sitio. */
-export const SECCIONES_AJUSTES = ['busqueda', 'descargas', 'clipgeist', 'sistema', 'diagnostico'];
-const SECCION_VIEJA = {
-  sitios: 'busqueda',
-  busqueda: 'busqueda',
-  jdownloader: 'descargas',
-  descargas: 'descargas',
+/** Mismos grupos, nombres y orden en las cuatro apps de Clipgeist (clipgeist-suite/contrato/AJUSTES.md). */
+export const SECCIONES_AJUSTES = [
+  'busqueda',
+  'descargas',
+  'conexiones',
+  'seguridad',
+  'general',
+  'apariencia',
+  'servicios',
+  'copia',
+  'diagnostico',
+  'acerca',
+];
+export const GRUPO_AJUSTES = {
+  busqueda: 'propio',
+  descargas: 'propio',
   conexiones: 'clipgeist',
-  clipgeist: 'clipgeist',
+  seguridad: 'cuenta',
   general: 'sistema',
-  seguridad: 'sistema',
-  copia: 'sistema',
   apariencia: 'sistema',
+  servicios: 'sistema',
+  copia: 'sistema',
+  diagnostico: 'sistema',
   acerca: 'sistema',
-  diagnostico: 'diagnostico',
-  servicios: 'diagnostico',
+};
+// Direcciones de antes (2.36 y anteriores) → la sección de ahora.
+const SECCION_VIEJA = {
+  ...Object.fromEntries(SECCIONES_AJUSTES.map(s => [s, s])),
+  sitios: 'busqueda',
+  jdownloader: 'descargas',
+  clipgeist: 'conexiones',
+  sistema: 'general',
   errores: 'diagnostico',
-  sistema: 'sistema',
 };
 
 /** La sección de Ajustes que corresponde a lo pedido en la dirección ('' = ninguna: el índice). */

@@ -366,6 +366,11 @@ cg-barra-inferior > [data-cg-aviso] > .cg-barra-icono::after,
   white-space: nowrap;
 }
 cg-barra-inferior > [data-mas] { display: none; }
+/* 1.6.0: lo de arriba y abajo de la hoja «Más» vive escondido en la barra; en la hoja va una copia. */
+cg-barra-inferior > [data-mas-cabeza],
+cg-barra-inferior > [data-mas-pie] { display: none !important; }
+.cg-hoja-lista > .cg-hoja-extra,
+.cg-hoja-lista > .cg-hoja-extra:hover { display: block; padding: 0; min-height: 0; background: none; }
 cg-barra-inferior > [data-marca],
 cg-barra-inferior > .cg-barra-separador,
 cg-barra-inferior > .cg-barra-plegar { display: none; }

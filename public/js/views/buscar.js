@@ -508,7 +508,7 @@ export function createBuscarView(root) {
       el('span', { className: 'cs-aviso-proxy__texto', text: t('proxy.caido') }),
       el('a', {
         className: 'cg-boton',
-        attrs: { href: '#/ajustes/sistema' },
+        attrs: { href: '#/ajustes/general' },
         text: t('proxy.revisar'),
       }),
     ],
@@ -521,7 +521,7 @@ export function createBuscarView(root) {
       el('span', { className: 'cs-aviso-proxy__texto' }),
       el('a', {
         className: 'cg-boton',
-        attrs: { href: '#/ajustes/sistema' },
+        attrs: { href: '#/ajustes/diagnostico' },
         text: t('disco.revisar'),
       }),
     ],

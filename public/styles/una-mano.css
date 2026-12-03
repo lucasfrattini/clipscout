@@ -1733,3 +1733,16 @@ select.input {
   line-clamp: 2;
   overflow: hidden;
 }
+
+/* Ajustes: títulos de grupo (Búsqueda y descargas · Clipgeist · Cuenta y seguridad · Sistema), como en las cuatro apps. */
+.cs-ajustes-grupo {
+  display: block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cg-tenue);
+  margin: 14px 12px 4px;
+}
+.cs-ajustes-indice > .cs-ajustes-grupo:first-child {
+  margin-top: 4px;
+}
