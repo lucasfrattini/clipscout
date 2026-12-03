@@ -52,7 +52,7 @@ const PANTALLAS = [
   ['actividad-avisos', '#/actividad/avisos', 'cg-chips.actividad__pestanas'],
   ['explorar', '#/explorer', '#explorer-searchUrl'],
   ['analizar', '#/video', '#video-url'],
-  ['ajustes', '#/ajustes', '.cs-ajustes-indice a'],
+  ['ajustes', '#/ajustes', '.cg-ajustes-indice a'],
   [
     'ajustes-busqueda',
     '#/ajustes/busqueda',
