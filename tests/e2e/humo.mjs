@@ -615,7 +615,8 @@ try {
 
   // Explorar (segundo botón de la barra; antes «Avanzada»): la pantalla de recorrer una página o un sitio.
   const orden = await pagina
-    .locator('cg-barra-inferior > a:not([data-marca]), cg-barra-inferior > button[data-icono]')
+    // cg-ui 1.7.0: en el teléfono «Apps» se esconde y «Más» lo pone cg-ui; se cuenta lo que se ve.
+    .locator('cg-barra-inferior > a:not([data-marca]):visible, cg-barra-inferior > button:visible')
     .allTextContents();
   if (orden.map(x => x.trim()).join('|') !== 'Buscar|Explorar|Actividad|Ajustes|Más') {
     throw new Error(`barra: ${orden.map(x => x.trim()).join(' | ')}`);
