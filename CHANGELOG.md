@@ -1,5 +1,12 @@
 # Cambios
 
+## 2.38.0
+
+- Ajustes y «Más» con las piezas comunes de cg-ui 1.7.0, así se ven iguales en las cuatro apps: el índice
+  de Ajustes (grupos, nombre y descripción; en el teléfono filas con «›»); «Más» abre la hoja común con las
+  cuatro apps arriba (icono, nombre y para qué sirve) y Guía rápida y Salir abajo. En escritorio, «Apps» en
+  la barra lateral.
+
 ## 2.37.0
 
 - Ajustes igual en las cuatro apps de Clipgeist: grupos (Búsqueda y descargas · Clipgeist · Cuenta y

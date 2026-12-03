@@ -14,7 +14,7 @@
   'use strict';
   if (window.cg && window.cg.version) return; // cargado dos veces: nada
 
-  const VERSION = '1.6.0';
+  const VERSION = '1.7.0';
   const raiz = document.documentElement;
 
   // ── Textos ────────────────────────────────────────────────────────────
@@ -760,7 +760,11 @@
       // autor pone después (p. ej. «Apps») sigue siendo el último de la barra.
       const guardados = this._destinos().filter(n => n.hasAttribute('data-mas'));
       if (hayMas) guardados[guardados.length - 1].after(this._mas);
-      else this._mas.remove();
+      else if (this.querySelector(':scope > [data-mas-cabeza], :scope > [data-mas-pie]')) {
+        const d = this._destinos();
+        if (d.length) d[d.length - 1].after(this._mas);
+        else this.append(this._mas);
+      } else this._mas.remove();
       this._mas.toggleAttribute('data-cg-aviso', guardados.some(n => n.hasAttribute('data-cg-aviso')));
       if (masActivo) this._mas.setAttribute('aria-current', 'page');
       else this._mas.removeAttribute('aria-current');
@@ -785,23 +789,29 @@
       // apps), luego los destinos y abajo lo de `[data-mas-pie]` (Ayuda, Salir). Son copias: un
       // enlace navega solo; un botón con `data-accion` cierra la hoja y emite `cg-mas-accion`
       // ({accion}) en la barra. `data-no-en-hoja`: destino solo de la barra lateral (escritorio).
+      // 1.7.0: los hijos de la copia van sueltos en la lista (así un botón del pie es una fila más,
+      // con su `data-icono` pintado como el de los destinos) y los clics se atienden en la lista.
       const copia = sel => {
         const n = this.querySelector(`:scope > ${sel}`);
         if (!n) return [];
-        const c = n.cloneNode(true);
-        c.removeAttribute('hidden');
-        c.classList.add('cg-hoja-extra');
-        c.addEventListener('click', e => {
-          const x = e.target.closest && e.target.closest('a[href], [data-accion]');
-          if (!x) return;
+        return [...n.cloneNode(true).children].map(c => {
+          c.classList.add('cg-hoja-extra');
+          if (c.dataset.icono && !c.querySelector(':scope > .cg-icono')) c.prepend(icono(c.dataset.icono));
+          return c;
+        });
+      };
+      if (!this._lista._conExtras) {
+        this._lista._conExtras = true;
+        this._lista.addEventListener('click', e => {
+          const x = e.target.closest && e.target.closest('.cg-hoja-extra a[href], .cg-hoja-extra[href], [data-accion]');
+          if (!x || !this._lista.contains(x)) return;
           this._hoja.cerrar();
           if (x.hasAttribute('data-accion')) {
             e.preventDefault();
             emitir(this, 'cg-mas-accion', { accion: x.getAttribute('data-accion') });
           }
         });
-        return [c];
-      };
+      }
       // 1.5.0 (CK-UX-002): `data-grupo` en los destinos de «Más» los agrupa con un título.
       let grupoAnterior = null;
       this._lista.replaceChildren(

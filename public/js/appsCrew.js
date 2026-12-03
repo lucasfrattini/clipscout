@@ -27,43 +27,39 @@ export function initCrewCabecera(contenedor) {
     } catch {
       conexiones = [];
     }
-    const icono = app =>
-      // Diferidas (CS-15): la hoja «Apps» está cerrada al arrancar y no hace falta bajarlas aún.
-      el('img', {
-        attrs: { src: `/img/crew/${app}.png`, alt: app, width: 36, height: 36, loading: 'lazy' },
-      });
-    const contenido = (app, detalle) => [
-      icono(app),
-      el('span', {
-        className: 'cs-app__texto',
-        children: [el('strong', { text: app }), el('small', { text: detalle })],
-      }),
-    ];
-    contenedor.replaceChildren(
-      ...['clipscout', 'clonbuster', 'clipkeeper', 'clipcut'].map(app => {
-        if (app === 'clipscout') {
-          return el('span', {
-            className: 'cc-app cs-app actual',
-            attrs: { 'aria-current': 'page' },
-            children: contenido(app, t('crew.estasAqui')),
+    // cg-ui 1.7.0: la misma lista en las cuatro apps (icono, nombre y para qué sirve).
+    const fila = app => {
+      const contenido = detalle => [
+        el('img', {
+          attrs: { src: `/img/crew/${app}.png`, alt: '', width: 40, height: 40, loading: 'lazy' },
+        }),
+        el('span', { children: [el('b', { text: app }), el('small', { text: detalle })] }),
+      ];
+      if (app === 'clipscout') {
+        return el('span', {
+          className: 'cg-app',
+          attrs: { 'aria-current': 'page' },
+          children: contenido(t('crew.estasAqui')),
+        });
+      }
+      const c = conexiones.find(x => x.app === app);
+      return c
+        ? el('a', {
+            className: 'cg-app',
+            attrs: {
+              href: urlDeApp(c.url, window.location.hostname),
+              title: t('crew.ir', { nombre: c.nombre }),
+            },
+            children: contenido(t(`rol.${app}`)),
+          })
+        : el('span', {
+            className: 'cg-app cg-app--apagada',
+            children: contenido(t('crew.sinConectar')),
           });
-        }
-        const c = conexiones.find(x => x.app === app);
-        return c
-          ? el('a', {
-              className: 'cc-app cs-app',
-              attrs: {
-                href: urlDeApp(c.url, window.location.hostname),
-                title: t('crew.ir', { nombre: c.nombre }),
-              },
-              children: contenido(app, c.nombre || t('crew.ir', { nombre: app })),
-            })
-          : el('span', {
-              className: 'cc-app cs-app apagada',
-              children: contenido(app, t('crew.sinConectar')),
-            });
-      })
-    );
+    };
+    const apps = ['clipscout', 'clonbuster', 'clipkeeper', 'clipcut'];
+    contenedor.replaceChildren(...apps.map(fila));
+    document.getElementById('crew-mas')?.replaceChildren(...apps.map(fila));
   };
   window.addEventListener(EVENTO, pintar);
   botonSalir(contenedor.parentElement.querySelector('.cs-apps-acciones'));
@@ -76,6 +72,8 @@ export function initCrewCabecera(contenedor) {
  */
 async function botonSalir(destino) {
   const estado = await estadoAcceso();
+  // El «Salir» de la hoja «Más» (teléfono) sale solo si hay sesión que cerrar.
+  if (estado.protegido) document.getElementById('mas-salir')?.removeAttribute('hidden');
   if (!destino || !estado.protegido || destino.querySelector('.cs-salir')) return;
   destino.append(
     el('button', {
@@ -106,6 +104,11 @@ export function marcarVersionNueva(estado) {
   if (boton) {
     if (hay) boton.setAttribute('title', t('apps.versionNueva', { version: estado.ultima }));
     else boton.removeAttribute('title');
+  }
+  const enMas = document.getElementById('mas-version-nueva');
+  if (enMas) {
+    enMas.toggleAttribute('hidden', !hay);
+    enMas.textContent = hay ? t('apps.versionNueva', { version: estado.ultima }) : '';
   }
   const acciones = document.querySelector('#hoja-apps .cs-apps-acciones');
   let enlace = document.getElementById('apps-version-nueva');

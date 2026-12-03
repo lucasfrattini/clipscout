@@ -91,14 +91,14 @@ export function createAjustesView(raiz) {
     cabecera.poner(actual ? `aj.sec.${actual}` : 'nav.ajustes');
     cabecera.atras(actual && esMovil() ? '#/ajustes' : null);
     const menu = el('nav', {
-      className: 'cc-ajustes-menu cs-ajustes-indice',
+      className: 'cg-ajustes-indice',
       attrs: { 'aria-label': t('nav.ajustes') },
       children: SECCIONES_AJUSTES.flatMap((id, i) => [
         // El título del grupo antes de su primera sección, como en las cuatro apps.
         ...(i === 0 || GRUPO_AJUSTES[SECCIONES_AJUSTES[i - 1]] !== GRUPO_AJUSTES[id]
           ? [
               el('span', {
-                className: 'cs-ajustes-grupo',
+                className: 'cg-ajustes-grupo',
                 text: t(`aj.grupo.${GRUPO_AJUSTES[id]}`),
               }),
             ]
@@ -109,8 +109,12 @@ export function createAjustesView(raiz) {
             ...(id === actual ? { 'aria-current': 'page' } : {}),
           },
           children: [
-            el('span', { className: 'cs-ajustes-indice__nombre', text: t(`aj.sec.${id}`) }),
-            el('small', { text: t(`aj.sec.${id}.detalle`) }),
+            el('span', {
+              children: [
+                el('b', { text: t(`aj.sec.${id}`) }),
+                el('small', { text: t(`aj.sec.${id}.detalle`) }),
+              ],
+            }),
           ],
         }),
       ]),
@@ -118,11 +122,11 @@ export function createAjustesView(raiz) {
     raiz.replaceChildren(
       cabecera.nodo,
       el('div', {
-        className: `cc-ajustes${actual ? '' : ' cs-ajustes--indice'}`,
+        className: `cg-ajustes${actual ? '' : ' cs-ajustes--indice'}`,
         children: [
           menu,
           el('div', {
-            className: 'cc-ajustes-panel',
+            className: 'cg-ajustes-panel cc-ajustes-panel',
             children: actual ? SECCIONES[actual]() : [],
           }),
         ],

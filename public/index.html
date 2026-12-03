@@ -85,9 +85,50 @@
       <a href="#/ajustes" data-icono="ajustes" data-vista="ajustes"
         ><span data-i18n="nav.ajustes">Ajustes</span></a
       >
-      <button type="button" id="boton-apps" data-icono="mas" aria-haspopup="dialog">
-        <span data-i18n="nav.mas">Más</span>
+      <!-- Igual en las cuatro apps (cg-ui 1.7.0): en el teléfono «Más» abre una hoja con las apps
+           arriba y Guía rápida y Salir abajo; en escritorio, «Apps» en la barra lateral. -->
+      <button
+        type="button"
+        id="boton-apps"
+        data-icono="apps"
+        data-mas
+        data-no-en-hoja
+        aria-haspopup="dialog"
+      >
+        <span data-i18n="nav.apps">Apps</span>
       </button>
+      <div data-mas-cabeza hidden>
+        <nav
+          class="cg-apps"
+          id="crew-mas"
+          data-i18n="crew.aria"
+          data-i18n-attr="aria-label"
+          aria-label="Apps de Clipgeist"
+        ></nav>
+      </div>
+      <div data-mas-pie hidden>
+        <button
+          type="button"
+          id="mas-version-nueva"
+          data-accion="novedad"
+          data-icono="version"
+          hidden
+        ></button>
+        <button type="button" data-accion="ayuda" data-icono="ayuda" data-i18n="guia.ayuda">
+          Guía rápida
+        </button>
+        <button
+          type="button"
+          id="mas-salir"
+          data-accion="salir"
+          data-icono="salir"
+          data-tenue
+          hidden
+          data-i18n="cab.salir"
+        >
+          Salir
+        </button>
+      </div>
     </cg-barra-inferior>
 
     <div class="layout">
@@ -125,7 +166,7 @@
     -->
     <cg-hoja id="hoja-apps" titulo="Clipgeist">
       <nav
-        class="cc-apps cs-apps"
+        class="cg-apps"
         id="crew-apps"
         data-i18n="crew.aria"
         data-i18n-attr="aria-label"

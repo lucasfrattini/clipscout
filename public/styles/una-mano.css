@@ -867,46 +867,13 @@ cg-chips.actividad__pestanas {
   }
 }
 
-/* ── Ajustes: 4 secciones; en el móvil, índice y una pantalla por sección ── */
-.cs-ajustes-indice a {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 48px;
-  white-space: normal;
-}
-.cs-ajustes-indice small {
-  display: none;
-  color: var(--c-text-muted);
-  font-weight: 400;
-}
+/* ── Ajustes (cg-ui 1.7.0, como en las cuatro apps): en el móvil, o el índice o la sección ── */
 @media (max-width: 768px) {
-  .cc-ajustes {
-    display: block;
-  }
-  .cc-ajustes .cs-ajustes-indice {
+  .cg-ajustes .cg-ajustes-indice {
     display: none;
   }
-  .cc-ajustes.cs-ajustes--indice .cs-ajustes-indice {
+  .cg-ajustes.cs-ajustes--indice .cg-ajustes-indice {
     display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-  .cs-ajustes-indice a {
-    min-height: 64px;
-    padding: 8px 4px;
-    border-bottom: 1px solid var(--c-border);
-    border-radius: 0;
-    font-size: 1.05rem;
-    font-weight: 600;
-  }
-  .cs-ajustes-indice small {
-    display: block;
-    font-size: 0.85rem;
-  }
-  .cs-ajustes-indice a[aria-current='page'] {
-    background: none;
-    color: var(--c-text);
   }
   .cc-ajustes-panel {
     gap: 12px;
@@ -1734,15 +1701,20 @@ select.input {
   overflow: hidden;
 }
 
-/* Ajustes: títulos de grupo (Búsqueda y descargas · Clipgeist · Cuenta y seguridad · Sistema), como en las cuatro apps. */
-.cs-ajustes-grupo {
-  display: block;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--cg-tenue);
-  margin: 14px 12px 4px;
+/* Logo en la cabecera del teléfono, como en las cuatro apps; en escritorio está en la barra lateral. */
+cg-cabecera .cs-cabecera-logo {
+  order: -1;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  flex: none;
+  margin-right: 10px;
 }
-.cs-ajustes-indice > .cs-ajustes-grupo:first-child {
-  margin-top: 4px;
+cg-cabecera[atras]:not([data-sin-atras]) .cs-cabecera-logo {
+  display: none;
+}
+@media (min-width: 769px) {
+  cg-cabecera .cs-cabecera-logo {
+    display: none;
+  }
 }

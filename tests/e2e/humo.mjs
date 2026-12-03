@@ -549,11 +549,11 @@ try {
 
   // Ajustes: índice de 5 secciones (Diagnóstico desde 2.36) → Búsqueda → Sitios (interruptor y «⋯») → editor de sitio.
   await pagina.locator('cg-barra-inferior a[href="#/ajustes"]').click();
-  await pagina.locator('.cs-ajustes-indice a').first().waitFor();
-  const secciones = await pagina.locator('.cs-ajustes-indice a').count();
+  await pagina.locator('.cg-ajustes-indice a').first().waitFor();
+  const secciones = await pagina.locator('.cg-ajustes-indice a').count();
   if (secciones !== 5) throw new Error(`Ajustes tiene ${secciones} secciones (5 esperadas)`);
-  await medir(pagina, 'ajustes', '.cs-ajustes-indice a');
-  await pagina.locator('.cs-ajustes-indice a[href="#/ajustes/busqueda"]').click();
+  await medir(pagina, 'ajustes', '.cg-ajustes-indice a');
+  await pagina.locator('.cg-ajustes-indice a[href="#/ajustes/busqueda"]').click();
   await pagina.locator('.cs-sitio').first().waitFor();
   await medir(pagina, 'ajustes-sitios', '.cs-sitio');
 
@@ -627,9 +627,9 @@ try {
   // Es la pantalla de siempre (con su guía de pasos): se mide lo táctil, no dónde empieza.
   await medir(pagina, 'avanzada', null);
 
-  // «Más», el último botón de la barra (antes «Apps»): las otras apps (aquí ninguna conectada) y «Salir».
-  await pagina.locator('#boton-apps').click();
-  await pagina.locator('#hoja-apps[abierta]').waitFor();
+  // «Más», la hoja de cg-ui (como en las cuatro apps): las apps arriba y Guía rápida abajo.
+  await pagina.locator('cg-barra-inferior .cg-barra-mas').click();
+  await pagina.locator('cg-hoja.cg-barra-hoja[abierta] .cg-apps .cg-app').nth(3).waitFor();
   await esperar(400);
   await capturar(pagina, 'menu-apps', false);
   await pagina.keyboard.press('Escape');

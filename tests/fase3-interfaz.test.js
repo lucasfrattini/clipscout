@@ -159,8 +159,11 @@ test('index.html: Buscar · Explorar · Actividad · Ajustes · Más en la barra
   );
   const destinos = [...barra.matchAll(/href="#\/(\w+)" data-icono/g)].map(m => m[1]);
   assert.deepEqual(destinos, ['buscar', 'explorer', 'actividad', 'ajustes']);
-  // Auditoría UX (SU-UX-001): «Apps» pasa a ser «Más» (apps, guía y salir).
-  assert.match(barra, /<button[^>]*id="boton-apps"[^>]*data-icono="mas"/);
+  // cg-ui 1.7.0: «Apps» solo en la barra lateral (escritorio); en el teléfono, la hoja «Más» de cg-ui
+  // con las apps arriba y Guía rápida y Salir abajo, como en las cuatro apps.
+  assert.match(barra, /<button[^>]*id="boton-apps"[^>]*data-mas[^>]*data-no-en-hoja/);
+  assert.match(barra, /<div data-mas-cabeza hidden>/);
+  assert.match(barra, /<div data-mas-pie hidden>/);
   assert.ok(
     barra.lastIndexOf('boton-apps') > barra.lastIndexOf('href="#/'),
     '«Apps» es el último botón'

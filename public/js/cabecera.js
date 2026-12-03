@@ -14,7 +14,12 @@ export function crearCabecera({ tituloClave, id, atras = null, acciones = [] }) 
   const h1 = el('h1', { className: 'cg-cabecera-titulo', attrs: id ? { id } : {} });
   const cab = document.createElement('cg-cabecera');
   if (atras) cab.setAttribute('atras', '');
-  cab.append(h1, el('div', { className: 'cs-cabecera-acciones', children: [...acciones] }));
+  // Como en las cuatro apps: el logo a la izquierda del título en el teléfono (con «Atrás», cede su sitio).
+  const logo = el('img', {
+    className: 'cs-cabecera-logo',
+    attrs: { src: '/img/logo-68.png', alt: '' },
+  });
+  cab.append(logo, h1, el('div', { className: 'cs-cabecera-acciones', children: [...acciones] }));
   let clave = tituloClave;
   let sufijo = '';
   let destino = atras;

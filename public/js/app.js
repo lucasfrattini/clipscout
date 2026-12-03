@@ -315,6 +315,16 @@ async function main() {
     document.getElementById('hoja-apps')?.cerrar?.();
     mostrarGuia();
   });
+  // La hoja «Más» de cg-ui (teléfono): sus filas de abajo avisan con `cg-mas-accion`.
+  document.querySelector('cg-barra-inferior')?.addEventListener('cg-mas-accion', async e => {
+    const que = e.detail?.accion;
+    if (que === 'ayuda') mostrarGuia();
+    else if (que === 'novedad') window.location.hash = '#/ajustes/acerca';
+    else if (que === 'salir') {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      location.replace('/login');
+    }
+  });
   await aceptarAviso();
   if (!window.guiaVista('clipscout')) mostrarGuia();
   avisoSinCifrar();

@@ -1331,6 +1331,10 @@ export const es = {
   // 2.21: barra con Avanzada y Apps; un solo botón de filtros; vista grande; parada al instante.
   'nav.avanzada': 'Explorar',
   'nav.mas': 'Más',
+  'rol.clipscout': 'Encuentra vídeos en sitios web',
+  'rol.clonbuster': 'Detecta y aparta duplicados',
+  'rol.clipkeeper': 'Cataloga, reproduce y ordena',
+  'rol.clipcut': 'Recorta, une y arma recopilaciones',
   'nav.apps': 'Apps',
   'explorer.avanzada': 'Búsqueda avanzada',
   'buscar.parte.que': 'Qué buscar',

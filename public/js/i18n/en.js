@@ -1324,6 +1324,10 @@ export const en = {
   // 2.21: bar with Advanced and Apps; a single filters button; large view; instant stop.
   'nav.avanzada': 'Explore',
   'nav.mas': 'More',
+  'rol.clipscout': 'Finds videos on websites',
+  'rol.clonbuster': 'Detects and sets aside duplicates',
+  'rol.clipkeeper': 'Catalogs, plays and organizes',
+  'rol.clipcut': 'Cuts, joins and builds compilations',
   'nav.apps': 'Apps',
   'explorer.avanzada': 'Advanced search',
   'buscar.parte.que': 'What to search',

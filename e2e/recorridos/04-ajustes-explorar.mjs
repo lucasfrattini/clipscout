@@ -12,10 +12,10 @@ await recorrido(
 
     paso('Ajustes: índice y cada sección');
     await pagina.goto(`${url}/#/ajustes`);
-    await pagina.locator('.cs-ajustes-indice a').first().waitFor();
+    await pagina.locator('.cg-ajustes-indice a').first().waitFor();
     await auditar('ajustes');
     const secciones = await pagina
-      .locator('.cs-ajustes-indice a')
+      .locator('.cg-ajustes-indice a')
       .evaluateAll(as => as.map(a => a.getAttribute('href')));
     registro('secciones:', secciones.join(' '));
     for (const href of secciones) {

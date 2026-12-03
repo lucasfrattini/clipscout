@@ -70,10 +70,11 @@ await recorrido(
     await auditar('buscar-sin-sitios');
 
     paso('«Más» → Salir');
-    await pagina.locator('#boton-apps').click();
-    await pagina.locator('#hoja-apps[abierta]').waitFor();
+    await pagina.locator('cg-barra-inferior .cg-barra-mas').click();
+    const hoja = pagina.locator('cg-hoja.cg-barra-hoja[abierta]');
+    await hoja.locator('.cg-apps .cg-app').nth(3).waitFor();
     await auditar('mas');
-    await pagina.locator('#hoja-apps .cs-salir').click();
+    await hoja.locator('[data-accion="salir"]').click();
     await pagina.waitForURL(/\/login/);
     await pagina.locator('#usuario').waitFor();
     await auditar('login');
