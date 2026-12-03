@@ -551,7 +551,8 @@ try {
   await pagina.locator('cg-barra-inferior a[href="#/ajustes"]').click();
   await pagina.locator('.cg-ajustes-indice a').first().waitFor();
   const secciones = await pagina.locator('.cg-ajustes-indice a').count();
-  if (secciones !== 5) throw new Error(`Ajustes tiene ${secciones} secciones (5 esperadas)`);
+  // 2.37: las secciones de las cuatro apps (SECCIONES_AJUSTES).
+  if (secciones !== 10) throw new Error(`Ajustes tiene ${secciones} secciones (10 esperadas)`);
   await medir(pagina, 'ajustes', '.cg-ajustes-indice a');
   await pagina.locator('.cg-ajustes-indice a[href="#/ajustes/busqueda"]').click();
   await pagina.locator('.cs-sitio').first().waitFor();
