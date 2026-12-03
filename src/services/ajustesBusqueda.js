@@ -47,11 +47,14 @@ function limpiarDominios(lista) {
   ];
 }
 
+// Los motores van separados por comas (o líneas): un nombre puede llevar espacios («google cse»,
+// «brave.images» no, pero sí los de SearXNG con espacio). Antes también se partía por espacios y
+// «google cse» quedaba en «google,cse», que SearXNG no conoce.
 function limpiarMotores(texto) {
   return String(texto || '')
-    .split(/[\s,]+/)
-    .map(m => m.trim().toLowerCase())
-    .filter(m => /^[a-z0-9 _-]+$/.test(m))
+    .split(/[,\n]+/)
+    .map(m => m.trim().replace(/\s+/g, ' ').toLowerCase())
+    .filter(m => /^[a-z0-9 ._-]+$/.test(m))
     .join(',');
 }
 

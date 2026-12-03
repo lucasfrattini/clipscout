@@ -26,5 +26,7 @@ test('ajustes de búsqueda: dominios y buscadores se limpian', () => {
     'ejemplo.com',
     'otro.net',
   ]);
-  assert.equal(limpiarMotores(' Bing, yahoo ;drop'), 'bing,yahoo');
+  assert.equal(limpiarMotores(' Bing, yahoo ;drop'), 'bing');
+  // Un motor con espacio en el nombre se queda entero (antes quedaba «google,cse»).
+  assert.equal(limpiarMotores('google cse, Bing,\n yahoo'), 'google cse,bing,yahoo');
 });

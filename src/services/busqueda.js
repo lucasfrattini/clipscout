@@ -288,6 +288,8 @@ async function buscarEnTodos(
   // Opciones por dominio (Ajustes → Sitios → ⋯): p. ej. «pasar la página a JDownloader».
   const opcionesDominio = await directo.opcionesSitios().catch(() => ({}));
 
+  // Salud de cada sitio: se anota al final, con la búsqueda entera a la vista (ver abajo).
+  const saludes = [];
   const resumen = await mapLimit(elegidos, config.busqueda.sitiosALaVez, async sitio => {
     if (signal?.aborted) return { id: sitio.id, total: 0, cancelado: true };
     const c = sitio.perfil.config;
@@ -452,18 +454,28 @@ async function buscarEnTodos(
       apuntar({ resultados: total, conDuracion, bloqueos: bloqueo ? 1 : 0 });
       // Retomado: `total` cuenta solo lo de ahora, así que no dice nada de la salud del sitio.
       if (contar && !signal?.aborted && !previos) {
-        estadisticas.anotarSalud(dominio, { total, error: bloqueo ? 'bloqueo' : '' });
+        saludes.push([dominio, { total, error: bloqueo ? 'bloqueo' : '' }]);
       }
       return { id: sitio.id, total };
     } catch (error) {
       emit({ type: 'sitio_fin', sitio: sitio.id, total, error: error.message });
       apuntar({ resultados: total, conDuracion });
       if (contar && !signal?.aborted) {
-        estadisticas.anotarSalud(dominio, { total, error: error.message });
+        saludes.push([dominio, { total, error: error.message }]);
       }
       return { id: sitio.id, total, error: error.message };
     }
   });
+
+  // Un sitio sin resultados solo cuenta como «roto» si la mitad o más de los demás SÍ dieron algo:
+  // buscando un nombre poco conocido casi ninguno tiene nada, y antes eso marcaba media lista como
+  // «sin resultados en las últimas búsquedas» sin que les pasara nada. Errores y bloqueos cuentan siempre.
+  const conAlgo = saludes.filter(([, x]) => x.total > 0).length;
+  // Con uno o dos sitios no hay con qué comparar: cuenta como siempre.
+  const buscaComun = saludes.length < 3 || conAlgo * 2 >= saludes.length;
+  for (const [dominio, x] of saludes) {
+    if (x.total > 0 || x.error || buscaComun) estadisticas.anotarSalud(dominio, x);
+  }
 
   if (conAbierta && !signal?.aborted && proxyCaido) {
     emit({ type: 'sitio_inicio', sitio: ID_WEB_ABIERTA });

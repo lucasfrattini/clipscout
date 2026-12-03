@@ -1,5 +1,12 @@
 # Cambios
 
+## 2.38.1
+
+- Salud de los sitios: buscar un nombre poco conocido (casi ningún sitio tiene nada) ya no marca media
+  lista como «sin resultados en las últimas búsquedas». Un sitio vacío solo cuenta si la mitad o más de
+  los demás sí dieron resultados; los errores y bloqueos cuentan siempre.
+- Buscadores de la búsqueda web: un nombre con espacio («google cse») ya no se parte en dos al guardarlo.
+
 ## 2.38.0
 
 - Ajustes y «Más» con las piezas comunes de cg-ui 1.7.0, así se ven iguales en las cuatro apps: el índice
