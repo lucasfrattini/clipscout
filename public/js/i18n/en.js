@@ -856,6 +856,7 @@ export const en = {
   'carpeta.tipo.artista': 'Artist or channel',
   'carpeta.tipo.categoria': 'Category',
   'carpeta.tipo.etiqueta': 'Tag',
+  'carpeta.tipo.pelicula': 'Movie',
   'carpeta.ultima': 'Last one: {carpeta}',
   'carpeta.placeholder': 'Type the name…',
   'carpeta.aceptar': 'Save here',

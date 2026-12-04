@@ -12,6 +12,8 @@ export function nombresCarpeta({ tipo, raiz, existentes = [], catalogo = {}, fil
   let fichas = [];
   if (['actriz', 'actor', 'artista'].includes(tipo)) {
     fichas = (catalogo.personas || []).filter(p => p.rol === tipo);
+  } else if (tipo === 'pelicula') {
+    fichas = []; // cada película es su propia carpeta: solo se proponen las que ya están bajando
   } else if (tipo === 'categoria') {
     fichas = (catalogo.etiquetas || []).filter(e => e.grupo === 'Tipo');
   } else {

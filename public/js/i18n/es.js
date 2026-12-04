@@ -861,6 +861,7 @@ export const es = {
   'carpeta.tipo.artista': 'Artista o canal',
   'carpeta.tipo.categoria': 'Categoría',
   'carpeta.tipo.etiqueta': 'Etiqueta',
+  'carpeta.tipo.pelicula': 'Película',
   'carpeta.ultima': 'La última: {carpeta}',
   'carpeta.placeholder': 'Escribe el nombre…',
   'carpeta.aceptar': 'Guardar aquí',

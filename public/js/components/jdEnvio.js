@@ -61,6 +61,9 @@ export function createJdEnvio({ visibles, origen = () => '' }) {
         carpeta: ultima,
         origen: origen(),
         regla: elegido.regla,
+        // Película: clipkeeper la pasa a su biblioteca de Películas al llegar. También vale la
+        // carpeta Movies/… elegida antes («la última», «Descargar en»), que no trae la marca.
+        pelicula: Boolean(elegido.pelicula) || /^Movies\//i.test(ultima),
       });
       toast(
         r.carpeta

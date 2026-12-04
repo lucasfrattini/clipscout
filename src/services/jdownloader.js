@@ -160,6 +160,7 @@ async function enviar({
   esperados = null,
   bibliotecaId = null,
   carpetaEsperados = null,
+  pelicula = false,
 } = {}) {
   const { url, autostart = true, biblioteca = null } = await ajustes();
   if (!url) throw new ErrorJd('JDownloader no está configurado (pestaña Ajustes).', 409);
@@ -259,6 +260,7 @@ async function enviar({
         esperados,
         bibliotecaId: bibliotecaId ?? biblioteca,
         carpeta: carpetaEsperados ?? sub,
+        pelicula: pelicula === true,
       }).catch(error => {
         logger.warn(`Esperados: ${error.message}`);
         return null;
@@ -300,7 +302,15 @@ const nombresDe = lista =>
  * con las personas que nombran el término buscado, el título o la dirección (con sus alias, C1)
  * más las de la regla de la carpeta.
  */
-async function avisarEsperados({ pasan, termino, regla, esperados, bibliotecaId, carpeta }) {
+async function avisarEsperados({
+  pasan,
+  termino,
+  regla,
+  esperados,
+  bibliotecaId,
+  carpeta,
+  pelicula = false,
+}) {
   if (bibliotecaId === null || bibliotecaId === undefined) return null;
   const { personas } = await require('./personas').listar();
   const { detectar } = require('./personas');
@@ -328,6 +338,8 @@ async function avisarEsperados({ pasan, termino, regla, esperados, bibliotecaId,
           detectar([termino, e.meta.titulo ?? e.title, e.link], personas)
         ),
         etiquetas: unir(nombresDe(e.meta.etiquetas), etiquetasRegla),
+        // clipkeeper la lleva a su biblioteca de Películas al llegar (y busca su ficha).
+        ...(pelicula ? { pelicula: true } : {}),
       }));
   return require('./esperados').avisar({ bibliotecaId, carpeta, items });
 }

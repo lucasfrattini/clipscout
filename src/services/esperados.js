@@ -57,6 +57,8 @@ function limpiarItem(it = {}) {
       Number.isInteger(sustituye)
         ? sustituye
         : null,
+    // Mandada como película: clipkeeper la lleva a su biblioteca de Películas al llegar.
+    ...(it.pelicula === true ? { pelicula: true } : {}),
   };
 }
 

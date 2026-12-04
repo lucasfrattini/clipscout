@@ -329,6 +329,8 @@ export function carpetaDialog({
     { valor: 'artista', raiz: 'People' },
     { valor: 'categoria', raiz: 'Categories' },
     { valor: 'etiqueta', raiz: 'Unsorted' },
+    // Una película: baja a Movies/<título> y clipkeeper la lleva sola a su biblioteca de Películas.
+    { valor: 'pelicula', raiz: 'Movies' },
   ];
   const regla = (tipo, nombre) =>
     ['actriz', 'actor', 'artista'].includes(tipo)
@@ -368,7 +370,11 @@ export function carpetaDialog({
           .replace(/[\\/]+/g, ' ');
         if (!limpio || !tipo) return;
         const raiz = TIPOS.find(x => x.valor === tipo).raiz;
-        cerrar({ carpeta: `${raiz}/${limpio}`, regla: regla(tipo, limpio) });
+        cerrar(
+          tipo === 'pelicula'
+            ? { carpeta: `${raiz}/${limpio}`, regla: null, pelicula: true }
+            : { carpeta: `${raiz}/${limpio}`, regla: regla(tipo, limpio) }
+        );
       };
       const pintarLista = () => {
         if (!tipo) return;
