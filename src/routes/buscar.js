@@ -9,7 +9,7 @@ const { buscarEnTodos, listarSitios } = require('../services/busqueda');
 const fondo = require('../services/busquedasFondo');
 const { firmarDatos } = require('../lib/firmaProxy');
 const directo = require('../services/directo');
-const { hostDe } = require('../services/web');
+const { hostDe, motoresConfigurados } = require('../services/web');
 
 const router = express.Router();
 
@@ -48,6 +48,8 @@ router.get('/buscar/sitios', async (req, res, next) => {
         porDefecto: !directo.fueraPorDefecto(hostDe(s.perfil.config.searchUrl || ''), opciones),
       })),
       web: Boolean(config.busqueda.searxngUrl),
+      // Para elegir buscador web en la pantalla (vacío = todos los de Ajustes).
+      motores: config.busqueda.searxngUrl ? motoresConfigurados() : [],
     });
   } catch (error) {
     next(error);
@@ -99,6 +101,7 @@ router.get('/buscar/stream', async (req, res) => {
         paginas: req.query.paginas,
         web: req.query.web === '1',
         abierta: req.query.abierta === '1',
+        motor: motorDe(req.query.motor),
       },
       { signal: controller.signal, emit: send }
     );
@@ -111,6 +114,9 @@ router.get('/buscar/stream', async (req, res) => {
     if (!res.writableEnded) res.end();
   }
 });
+
+/** El buscador web elegido (nombre corto de SearXNG); se valida contra Ajustes al buscar. */
+const motorDe = m => (typeof m === 'string' ? m.trim().toLowerCase().slice(0, 40) : '');
 
 /** Lo que llega para buscar, igual en el stream clásico y en la búsqueda en segundo plano. */
 function entradaDe(fuente) {
@@ -162,6 +168,7 @@ function entradaDe(fuente) {
     paginas: fuente.paginas,
     web: fuente.web === true || fuente.web === '1',
     abierta: fuente.abierta === true || fuente.abierta === '1',
+    ...(motorDe(fuente.motor) ? { motor: motorDe(fuente.motor) } : {}),
     ...(alias.length ? { alias } : {}),
   };
 }

@@ -1,5 +1,12 @@
 # Cambios
 
+## 2.39.0
+
+- Buscar: elegir el buscador web en «Filtros → Qué buscar» (Todos, o uno solo: Yandex, Bing…). Las
+  opciones son los buscadores de Ajustes → Búsqueda; se recuerda en el navegador y vale también para «En
+  toda la web» y para varias búsquedas a la vez.
+- Película: «Descargar como película» deja el vídeo en Movies/<título> y avisa a clipkeeper.
+
 ## 2.38.1
 
 - Salud de los sitios: buscar un nombre poco conocido (casi ningún sitio tiene nada) ya no marca media

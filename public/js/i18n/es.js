@@ -927,6 +927,8 @@ export const es = {
   'alta.motivo.tiempo': 'Tardó demasiado y lo dejé.',
   'alta.motivo.error': 'Falló: {error}',
   'buscar.agregarSitios': '+ Agregar sitios',
+  'buscar.motor.titulo': 'Buscador web',
+  'buscar.motor.todos': 'Todos',
   'buscar.webTodo': 'También en toda la web',
   'buscar.webTodo.detalle':
     'Además, cualquier sitio que tenga ese nombre, aunque no lo tengas configurado',

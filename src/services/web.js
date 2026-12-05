@@ -41,12 +41,33 @@ function plano(texto) {
     .replace(/[^a-z0-9]/g, '');
 }
 
+/** Los buscadores de Ajustes → Búsqueda, en lista («google cse», «bing», «yandex»…). */
+function motoresConfigurados() {
+  return String(config.busqueda.webMotores || '')
+    .split(',')
+    .map(m => m.trim())
+    .filter(Boolean);
+}
+
+/**
+ * El buscador elegido en la pantalla de Buscar, si es uno de los de Ajustes; si no (vacío, «todos»
+ * o uno que ya se quitó de Ajustes), '' = todos los configurados. Solo los de la lista: es lo que
+ * el administrador comprobó que no bloquea.
+ */
+function motorValido(motor) {
+  const m = String(motor || '')
+    .trim()
+    .toLowerCase();
+  return m && motoresConfigurados().includes(m) ? m : '';
+}
+
 /** Una página de resultados de SearXNG en JSON, o null si no responde. */
-async function consultar(consulta, pagina, { signal } = {}) {
+async function consultar(consulta, pagina, { signal, motor = '' } = {}) {
   const base = config.busqueda.searxngUrl;
   if (!base) return null;
   const params = new URLSearchParams({ q: consulta, format: 'json', pageno: String(pagina) });
-  if (config.busqueda.webMotores) params.set('engines', config.busqueda.webMotores);
+  const motores = motorValido(motor) || config.busqueda.webMotores;
+  if (motores) params.set('engines', motores);
   const url = `${base.replace(/\/+$/, '')}/search?${params}`;
   try {
     const r = await fetch(url, {
@@ -73,7 +94,7 @@ async function consultar(consulta, pagina, { signal } = {}) {
  * - listados: otras páginas del MISMO sitio cuya ruta nombra lo buscado (perfil de la modelo,
  *   etiqueta, canal…): se recorren como una búsqueda más para sacar sus fichas.
  */
-async function buscarEnWeb(q, perfilConfig, { signal } = {}) {
+async function buscarEnWeb(q, perfilConfig, { signal, motor = '' } = {}) {
   const vacio = { fichas: [], listados: [] };
   const base = config.busqueda.searxngUrl;
   if (!base) return vacio;
@@ -92,7 +113,7 @@ async function buscarEnWeb(q, perfilConfig, { signal } = {}) {
   const vistas = new Set();
   for (let pagina = 1; pagina <= config.busqueda.webPaginas; pagina++) {
     if (signal?.aborted) break;
-    const datos = await consultar(consulta, pagina, { signal });
+    const datos = await consultar(consulta, pagina, { signal, motor });
     if (!datos) break;
     const antes = vistas.size;
     for (const res of datos.results || []) {
@@ -126,14 +147,14 @@ const NO_ES_FICHA = /^\/?$|^\/(?:search|tag|tags|category|categories|login|signu
  * limitadas por dominio para que un solo sitio no se lleve toda la búsqueda, y en el orden del
  * buscador (lo más relevante primero).
  */
-async function buscarEnLaWebAbierta(q, { excluir = new Set(), signal } = {}) {
+async function buscarEnLaWebAbierta(q, { excluir = new Set(), signal, motor = '' } = {}) {
   if (!config.busqueda.searxngUrl) return [];
   const porDominio = new Map();
   const elegidas = [];
   const vistas = new Set();
   for (let pagina = 1; pagina <= config.busqueda.webPaginas; pagina++) {
     if (signal?.aborted || elegidas.length >= config.busqueda.webAbiertoFichas) break;
-    const datos = await consultar(`${q} video`, pagina, { signal });
+    const datos = await consultar(`${q} video`, pagina, { signal, motor });
     if (!datos) break;
     const antes = vistas.size;
     for (const res of datos.results || []) {
@@ -159,4 +180,11 @@ async function buscarEnLaWebAbierta(q, { excluir = new Set(), signal } = {}) {
   return elegidas;
 }
 
-module.exports = { buscarEnWeb, buscarEnLaWebAbierta, consultaSite, hostDe };
+module.exports = {
+  buscarEnWeb,
+  buscarEnLaWebAbierta,
+  consultaSite,
+  hostDe,
+  motoresConfigurados,
+  motorValido,
+};

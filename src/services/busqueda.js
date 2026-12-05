@@ -152,13 +152,13 @@ const EXTENSIONES_ABIERTA = '.mp4, .webm, .m4v, .mov, .m3u8';
  * una se busca el vídeo como en la fase 2. Al final se avisa de qué dominios dieron vídeos, para
  * que se puedan dar de alta con un clic (services/autoSitio.js).
  */
-async function buscarEnAbierta(q, { excluir, signal, emit, todosLosItems, agrupador }) {
+async function buscarEnAbierta(q, { excluir, signal, emit, todosLosItems, agrupador, motor }) {
   const id = ID_WEB_ABIERTA;
   emit({ type: 'sitio_inicio', sitio: id });
   let total = 0;
   const conVideo = new Map(); // dominio → vídeos hallados
   try {
-    const urls = await buscarEnLaWebAbierta(q, { excluir, signal });
+    const urls = await buscarEnLaWebAbierta(q, { excluir, signal, motor });
     emit({ type: 'sitio_progreso', sitio: id, enlaces: urls.length });
     if (urls.length > 0 && !signal?.aborted) {
       const params = normalizeCrawlParams({
@@ -244,6 +244,7 @@ async function buscarEnTodos(
     web = false,
     enlaces = null,
     abierta = false,
+    motor = '',
     retomar = null,
     alias = [],
   },
@@ -416,7 +417,7 @@ async function buscarEnTodos(
       // «Tipo Google»: lo que el buscador web encuentra en ese sitio y la búsqueda propia no.
       if (conWeb && !signal?.aborted) {
         emit({ type: 'sitio_progreso', sitio: sitio.id, web: true });
-        const web = await buscarEnWeb(q, c, { signal });
+        const web = await buscarEnWeb(q, c, { signal, motor });
         const extensiones = parseExtensionList(c.fileExtensions || '.mp4');
         const urls = web.fichas.filter(u => !vistos.has(u));
         if (urls.length > 0) {
@@ -483,7 +484,14 @@ async function buscarEnTodos(
     resumen.push({ id: ID_WEB_ABIERTA, total: 0, error: ERROR_PROXY });
   } else if (conAbierta && !signal?.aborted) {
     const excluir = new Set(todos.map(s => hostDe(s.perfil.config.searchUrl)).filter(Boolean));
-    const r = await buscarEnAbierta(q, { excluir, signal, emit, todosLosItems, agrupador });
+    const r = await buscarEnAbierta(q, {
+      excluir,
+      signal,
+      emit,
+      todosLosItems,
+      agrupador,
+      motor,
+    });
     resumen.push(r);
   }
 

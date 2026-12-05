@@ -922,6 +922,8 @@ export const en = {
   'alta.motivo.tiempo': 'It took too long; gave up.',
   'alta.motivo.error': 'Failed: {error}',
   'buscar.agregarSitios': '+ Add sites',
+  'buscar.motor.titulo': 'Web search engine',
+  'buscar.motor.todos': 'All',
   'buscar.webTodo': 'Also on the whole web',
   'buscar.webTodo.detalle': 'Plus any site that has that name, even if you have not set it up',
   'buscar.webAbierta': 'Whole web',

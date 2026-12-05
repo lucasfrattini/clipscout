@@ -223,6 +223,39 @@ export function createBuscarView(root) {
   });
 
   let hayWeb = false; // ¿hay SearXNG configurado?
+
+  /**
+   * Qué buscador web usar (Yandex, Bing…): «Todos» = los de Ajustes → Búsqueda. Se recuerda en
+   * este navegador; si el elegido ya no está en Ajustes, vuelve a «Todos».
+   */
+  const CLAVE_MOTOR = 'clipscout:buscar-motor';
+  let motores = []; // los de Ajustes, para los chips
+  let motor = leer(CLAVE_MOTOR, '');
+  const chipsMotor = document.createElement('cg-chips');
+  chipsMotor.setAttribute('unico', '');
+  chipsMotor.className = 'buscar__motores';
+  const nombreMotor = m => m.replace(/\b\w/g, c => c.toUpperCase());
+  function pintarMotores() {
+    if (motor && !motores.includes(motor)) motor = '';
+    chipsMotor.replaceChildren(
+      ...['', ...motores].map(m =>
+        el('button', {
+          attrs: { type: 'button', value: m, 'aria-pressed': String(m === motor) },
+          text: m ? nombreMotor(m) : t('buscar.motor.todos'),
+        })
+      )
+    );
+  }
+  chipsMotor.addEventListener('cg-cambiado', e => {
+    const v = e.detail?.chip?.value ?? '';
+    if (v === motor) return;
+    motor = v;
+    guardar(CLAVE_MOTOR, motor);
+    pintarMotores();
+    pintarBotonFiltros();
+  });
+  /** El motor a mandar al servidor (solo si se usa la web). */
+  const motorElegido = () => (hayWeb && motores.includes(motor) ? motor : '');
   const casilla = (input, clave, detalleClave) =>
     el('label', {
       className: 'cs-casilla',
@@ -270,6 +303,10 @@ export function createBuscarView(root) {
       }),
       hayWeb ? casilla(conWeb, 'buscar.web.siempre', 'buscar.webSi.detalle') : null,
       hayWeb ? casilla(abierta, 'buscar.webTodo', 'buscar.webTodo.detalle') : null,
+      hayWeb && motores.length > 1
+        ? el('p', { className: 'field__label', text: t('buscar.motor.titulo') })
+        : null,
+      hayWeb && motores.length > 1 ? (pintarMotores(), chipsMotor) : null,
       // CS-N6: sin buscador web no se esconde sin más: se dice qué falta y dónde se pone.
       hayWeb
         ? null
@@ -323,6 +360,7 @@ export function createBuscarView(root) {
     }
     if (hayWeb && conWeb.checked) a.push(t('buscar.marca.web'));
     if (hayWeb && abierta.checked) a.push(t('buscar.marca.webTodo'));
+    if ((conWeb.checked || abierta.checked) && motorElegido()) a.push(nombreMotor(motorElegido()));
     return a;
   }
 
@@ -1623,6 +1661,7 @@ export function createBuscarView(root) {
       const r = await fetch('/api/buscar/sitios').then(x => x.json());
       sitios = r.sitios || [];
       hayWeb = Boolean(r.web);
+      motores = Array.isArray(r.motores) ? r.motores : [];
       aplicarFueraPorDefecto();
     } catch {
       sitios = [];
@@ -1746,6 +1785,7 @@ export function createBuscarView(root) {
     if (opciones.listado) query.set('listado', '1');
     if (web) query.set('web', '1');
     if (conAbierta) query.set('abierta', '1');
+    if ((web || conAbierta) && motorElegido()) query.set('motor', motorElegido());
     if (destinoPropuesto && destinoFijo) query.set('carpeta', destinoFijo);
     // Siempre la lista: sin ella el servidor se salta los «no buscar por defecto», y aquí lo que
     // manda es lo que está encendido.
@@ -1851,6 +1891,7 @@ export function createBuscarView(root) {
           paginas: paginas.value,
           web: hayPalabras && hayWeb && conWeb.checked,
           abierta: hayPalabras && hayWeb && abierta.checked,
+          ...(motorElegido() ? { motor: motorElegido() } : {}),
           ...(elegidos.length ? { sitios: elegidos.map(x => x.id) } : {}),
         }),
       });
