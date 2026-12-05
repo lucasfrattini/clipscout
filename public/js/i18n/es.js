@@ -1347,6 +1347,9 @@ export const es = {
     'Filas pequeñas, más resultados por pantalla (se recuerda en este dispositivo)',
   'buscar.marca.sitios': 'Sitios: {n} de {total}',
   'buscar.marca.web': 'También en la web',
+  'buscar.ayuda.solo':
+    'Solo {motor}: busca en toda la web con ese buscador, sin recorrer los sitios. «Todos» o un sitio vuelven a lo normal.',
+  'buscar.marca.solo': 'Solo {motor}',
   'buscar.marca.webTodo': 'En toda la web',
   'buscar.estado.parada': 'Búsqueda parada',
   'buscar.filtros.listo': 'Listo',

@@ -1340,6 +1340,9 @@ export const en = {
     'Small rows, more results per screen (remembered on this device)',
   'buscar.marca.sitios': 'Sites: {n} of {total}',
   'buscar.marca.web': 'Also on the web',
+  'buscar.ayuda.solo':
+    'Only {motor}: searches the whole web with that engine, without visiting the sites. «All» or a site goes back to normal.',
+  'buscar.marca.solo': 'Only {motor}',
   'buscar.marca.webTodo': 'Whole web',
   'buscar.estado.parada': 'Search stopped',
   'buscar.filtros.listo': 'Done',

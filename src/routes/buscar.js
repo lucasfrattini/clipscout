@@ -162,12 +162,18 @@ function entradaDe(fuente) {
     )
     .filter(Boolean)
     .slice(0, 5);
+  // «Solo Yandex» (o el buscador que sea): ningún sitio, solo la búsqueda en toda la web.
+  const soloWeb = fuente.soloWeb === true || fuente.soloWeb === '1';
   return {
     q,
-    sitios: lista ? lista.map(x => Number.parseInt(x, 10)).filter(Number.isInteger) : null,
+    sitios: soloWeb
+      ? []
+      : lista
+        ? lista.map(x => Number.parseInt(x, 10)).filter(Number.isInteger)
+        : null,
     paginas: fuente.paginas,
-    web: fuente.web === true || fuente.web === '1',
-    abierta: fuente.abierta === true || fuente.abierta === '1',
+    web: !soloWeb && (fuente.web === true || fuente.web === '1'),
+    abierta: soloWeb || fuente.abierta === true || fuente.abierta === '1',
     ...(motorDe(fuente.motor) ? { motor: motorDe(fuente.motor) } : {}),
     ...(alias.length ? { alias } : {}),
   };

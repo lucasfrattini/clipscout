@@ -483,7 +483,9 @@ async function buscarEnTodos(
     emit({ type: 'sitio_fin', sitio: ID_WEB_ABIERTA, total: 0, error: ERROR_PROXY });
     resumen.push({ id: ID_WEB_ABIERTA, total: 0, error: ERROR_PROXY });
   } else if (conAbierta && !signal?.aborted) {
-    const excluir = new Set(todos.map(s => hostDe(s.perfil.config.searchUrl)).filter(Boolean));
+    // Fuera solo los sitios que ya se buscaron por su cuenta: buscando «solo en Yandex» (sin sitios),
+    // una ficha de un sitio configurado (p. ej. uno cuyo buscador pide sesión) sí tiene que salir.
+    const excluir = new Set(elegidos.map(s => hostDe(s.perfil.config.searchUrl)).filter(Boolean));
     const r = await buscarEnAbierta(q, {
       excluir,
       signal,

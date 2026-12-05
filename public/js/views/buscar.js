@@ -256,6 +256,17 @@ export function createBuscarView(root) {
   });
   /** El motor a mandar al servidor (solo si se usa la web). */
   const motorElegido = () => (hayWeb && motores.includes(motor) ? motor : '');
+  /**
+   * «Solo Yandex»: el buscador elegido como fuente, igual que un sitio. Sin sitios: se busca en toda
+   * la web con ese buscador y nada más. Se recuerda; tocar un sitio o «Todos» lo quita.
+   */
+  const CLAVE_SOLO = 'clipscout:buscar-solo-motor';
+  let soloMotor = leer(CLAVE_SOLO, '');
+  const soloElegido = () => (hayWeb && motores.includes(soloMotor) ? soloMotor : '');
+  const ponerSolo = m => {
+    soloMotor = m;
+    guardar(CLAVE_SOLO, m);
+  };
   const casilla = (input, clave, detalleClave) =>
     el('label', {
       className: 'cs-casilla',
@@ -354,6 +365,7 @@ export function createBuscarView(root) {
   /** Lo que difiere de lo normal en «Qué buscar»: cuenta en «Filtros (N)». */
   function queBuscarActivo() {
     const a = [];
+    if (soloElegido()) return [t('buscar.marca.solo', { motor: nombreMotor(soloElegido()) })];
     const activos = sitios.filter(x => !apagados.has(x.nombre)).length;
     if (sitios.length && activos < sitios.length) {
       a.push(t('buscar.marca.sitios', { n: activos, total: sitios.length }));
@@ -1563,6 +1575,7 @@ export function createBuscarView(root) {
   /* ── Sitios ─────────────────────────────────────────────────────── */
   function textoAyudaSitios() {
     const activos = sitios.filter(s => !apagados.has(s.nombre));
+    if (soloElegido()) return t('buscar.ayuda.solo', { motor: nombreMotor(soloElegido()) });
     return sitios.length === 0
       ? t('buscar.sinSitios')
       : activos.length === sitios.length
@@ -1571,7 +1584,8 @@ export function createBuscarView(root) {
   }
   function pintarSitios() {
     clear(chipsSitios);
-    const activos = sitios.filter(s => !apagados.has(s.nombre));
+    const solo = soloElegido();
+    const activos = solo ? [] : sitios.filter(s => !apagados.has(s.nombre));
     const chip = (textoChip, on, fn) =>
       el('button', {
         className: `buscar__chip${on ? ' buscar__chip--on' : ''}`,
@@ -1580,18 +1594,24 @@ export function createBuscarView(root) {
         on: { click: fn },
       });
     chipsSitios.append(
-      chip(t('buscar.todos'), activos.length === sitios.length, () => {
+      chip(t('buscar.todos'), !solo && activos.length === sitios.length, () => {
+        ponerSolo('');
         apagados.clear();
         guardarApagados(apagados);
         pintarSitios();
       })
     );
     for (const s of sitios) {
-      const on = !apagados.has(s.nombre);
+      const on = !solo && !apagados.has(s.nombre);
       chipsSitios.append(
         chip(s.nombre, on, () => {
-          // Con todos encendidos, tocar uno = buscar SOLO en ese (lo habitual al querer ir a uno).
-          if (activos.length === sitios.length) {
+          if (solo) {
+            // Venía de «solo Yandex»: tocar un sitio = buscar solo en ese.
+            ponerSolo('');
+            apagados.clear();
+            for (const x of sitios) if (x.id !== s.id) apagados.add(x.nombre);
+          } else if (activos.length === sitios.length) {
+            // Con todos encendidos, tocar uno = buscar SOLO en ese (lo habitual al querer ir a uno).
             for (const x of sitios) if (x.id !== s.id) apagados.add(x.nombre);
           } else if (on) apagados.add(s.nombre);
           else apagados.delete(s.nombre);
@@ -1600,6 +1620,17 @@ export function createBuscarView(root) {
           pintarSitios();
         })
       );
+    }
+    // Los buscadores web como fuente propia: «🌐 Yandex» = buscar solo con Yandex en toda la web.
+    if (hayWeb) {
+      for (const m of motores) {
+        chipsSitios.append(
+          chip(`🌐 ${nombreMotor(m)}`, solo === m, () => {
+            ponerSolo(solo === m ? '' : m);
+            pintarSitios();
+          })
+        );
+      }
     }
     const nota = chipsSitios.parentElement?.querySelector(':scope > .cs-nota');
     if (nota) nota.textContent = textoAyudaSitios();
@@ -1613,7 +1644,9 @@ export function createBuscarView(root) {
     boton.title = boton.getAttribute('aria-label');
     const activos = sitios.filter(s => !apagados.has(s.nombre));
     if (enlace) resumenInicio.textContent = t('buscar.ayuda.enlace');
-    else if (sitios.length === 0) resumenInicio.textContent = t('buscar.sinSitios');
+    else if (soloElegido()) {
+      resumenInicio.textContent = t('buscar.ayuda.solo', { motor: nombreMotor(soloElegido()) });
+    } else if (sitios.length === 0) resumenInicio.textContent = t('buscar.sinSitios');
     else {
       resumenInicio.textContent = t('buscar.resumenInicio', {
         activos: activos.length,
@@ -1761,9 +1794,11 @@ export function createBuscarView(root) {
     // «ejemplo.com» a secas: no hay nada que buscar en él todavía; se ofrece agregarlo.
     if (tipo === 'dominio') return abrirAlta({ dominios: [q] });
     const esEnlace = tipo === 'enlace';
-    const web = !esEnlace && hayWeb && conWeb.checked;
-    const conAbierta = !esEnlace && hayWeb && abierta.checked;
-    const elegidos = esEnlace ? [] : sitios.filter(s => !apagados.has(s.nombre));
+    // «Solo Yandex»: ningún sitio, toda la web con ese buscador.
+    const solo = esEnlace ? '' : soloElegido();
+    const web = !esEnlace && !solo && hayWeb && conWeb.checked;
+    const conAbierta = !esEnlace && hayWeb && (Boolean(solo) || abierta.checked);
+    const elegidos = esEnlace || solo ? [] : sitios.filter(s => !apagados.has(s.nombre));
     if (!esEnlace && elegidos.length === 0 && !conAbierta) {
       // Antes no hacía nada ni avisaba (CS-18).
       toast(sitios.length ? t('buscar.ningunSitio') : t('buscar.sinSitios'), 'error', 6000);
@@ -1785,7 +1820,10 @@ export function createBuscarView(root) {
     if (opciones.listado) query.set('listado', '1');
     if (web) query.set('web', '1');
     if (conAbierta) query.set('abierta', '1');
-    if ((web || conAbierta) && motorElegido()) query.set('motor', motorElegido());
+    if (solo) {
+      query.set('soloWeb', '1');
+      query.set('motor', solo);
+    } else if ((web || conAbierta) && motorElegido()) query.set('motor', motorElegido());
     if (destinoPropuesto && destinoFijo) query.set('carpeta', destinoFijo);
     // Siempre la lista: sin ella el servidor se salta los «no buscar por defecto», y aquí lo que
     // manda es lo que está encendido.

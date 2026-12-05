@@ -212,3 +212,14 @@ test('NU-4: Buscar busca también por los alias si lo buscado es una persona (sa
   const dados = entradaDe({ q: 'x', alias: ['uno', 'dos'] });
   assert.deepEqual(dados.alias, ['uno', 'dos']);
 });
+
+test('«Solo Yandex»: soloWeb = ningún sitio, solo toda la web con ese buscador', () => {
+  const e = entradaDe({ q: 'playa', soloWeb: '1', motor: 'Yandex', sitios: '1,2', web: '1' });
+  assert.deepEqual(e.sitios, []);
+  assert.equal(e.abierta, true);
+  assert.equal(e.web, false);
+  assert.equal(e.motor, 'yandex');
+  const normal = entradaDe({ q: 'playa', sitios: '1,2' });
+  assert.deepEqual(normal.sitios, [1, 2]);
+  assert.equal(normal.abierta, false);
+});

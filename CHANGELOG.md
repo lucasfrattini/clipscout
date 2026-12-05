@@ -1,5 +1,11 @@
 # Cambios
 
+## 2.40.0
+
+- Buscar: cada buscador web sale también como fuente en «Sitios» («🌐 Yandex»…). Tocarlo busca solo con ese
+  buscador en toda la web, sin recorrer los sitios; «Todos» o un sitio vuelven a lo normal. «En toda la web» ya
+  no descarta los sitios configurados que no se buscaron en esa búsqueda.
+
 ## 2.39.0
 
 - Buscar: elegir el buscador web en «Filtros → Qué buscar» (Todos, o uno solo: Yandex, Bing…). Las
