@@ -1,5 +1,12 @@
 # Cambios
 
+## 2.41.0
+
+- Protocolo: `POST /api/crew/v1/descargas/borrar` (`{ids}`) quita de JDownloader los paquetes de esos envíos
+  (descargas y capturador), también si siguen en cola o «bajando», y los saca de la lista; lo ya bajado se queda
+  en el disco. `POST /api/crew/v1/descargas/limpiar-jd` vacía JDownloader entero y saca de la lista lo que no
+  terminó. Los usa «Descargas» de clipkeeper 0.70.0.
+
 ## 2.40.0
 
 - Buscar: cada buscador web sale también como fuente en «Sitios» («🌐 Yandex»…). Tocarlo busca solo con ese

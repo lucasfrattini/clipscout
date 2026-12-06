@@ -86,6 +86,8 @@ const PERMITIDAS_CONEXION = [
   ['GET', '/api/crew/v1/descargas'],
   ['POST', /^\/api\/crew\/v1\/descargas\/[\w-]{1,64}\/reintentar$/],
   ['POST', '/api/crew/v1/descargas/quitar'],
+  ['POST', '/api/crew/v1/descargas/borrar'],
+  ['POST', '/api/crew/v1/descargas/limpiar-jd'],
   // Paso 4: los errores guardados, para que otra app pueda enseñar los de todas.
   ['GET', '/api/crew/v1/errores'],
 ];

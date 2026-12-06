@@ -170,3 +170,59 @@ test('con un gemelo en JDownloader (mismo nombre y carpeta), el caducado sin enl
   assert.equal(ps.find(p => p.id === 'g1').estado, 'terminado');
   assert.notEqual(ps.find(p => p.id === 'g2').estado, 'terminado');
 });
+
+test('borrar quita el paquete de JDownloader aunque siga en cola, y limpiar vacía JDownloader', async t => {
+  const jd = require('../src/services/jdownloader');
+  const paquetesJd = require('../src/services/paquetesJd');
+  const antes = { a: jd.ajustes, l: jd.llamar };
+  t.after(() => {
+    jd.ajustes = antes.a;
+    jd.llamar = antes.l;
+  });
+  const ahora = Date.now();
+  const p = (id, nombre, estado) => ({
+    id,
+    nombre,
+    carpeta: 'Gente/Ana',
+    destino: '/descargas/Gente/Ana',
+    estado,
+    creado: ahora - 86400000,
+    fichas: [],
+    jobIds: [],
+    directos: {},
+  });
+  fs.writeFileSync(
+    path.join(dir, 'jd-paquetes.json'),
+    JSON.stringify({
+      paquetes: [p('a', 'Atascado', 'cola'), p('b', 'Otro', 'cola'), p('c', 'Listo', 'terminado')],
+    })
+  );
+  const llamadas = [];
+  jd.ajustes = async () => ({ url: 'http://jd.example' });
+  jd.llamar = async (_url, ruta, params) => {
+    llamadas.push([ruta, params]);
+    if (ruta === '/downloadsV2/queryPackages') {
+      return [
+        { uuid: 1, name: 'Atascado', saveTo: '/descargas/Gente/Ana' },
+        { uuid: 2, name: 'Atascado', saveTo: '/otra' },
+        { uuid: 3, name: 'Ajeno', saveTo: '/x' },
+      ];
+    }
+    if (ruta === '/linkgrabberv2/queryPackages') {
+      return [{ uuid: 9, name: 'Atascado', saveTo: '/descargas/Gente/Ana' }];
+    }
+    return null;
+  };
+  assert.deepEqual(await paquetesJd.borrar(['a']), { quitados: 1, enJd: 2 });
+  assert.deepEqual(
+    llamadas.filter(([r]) => r.endsWith('removeLinks')),
+    [
+      ['/downloadsV2/removeLinks', [[], [1]]],
+      ['/linkgrabberv2/removeLinks', [[], [9]]],
+    ]
+  );
+  llamadas.length = 0;
+  assert.deepEqual(await paquetesJd.limpiarJd(), { quitados: 1, enJd: 4 });
+  const quedan = (await paquetesJd.listar()).filter(x => !x.quitado).map(x => x.id);
+  assert.deepEqual(quedan, ['c'], 'lo terminado sigue en la lista');
+});

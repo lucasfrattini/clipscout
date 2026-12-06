@@ -695,6 +695,83 @@ async function quitar(ids) {
   return n;
 }
 
+/**
+ * Borrar de verdad (de «En camino», también lo que sigue «bajando» o en cola): quita de
+ * JDownloader los paquetes de esos envíos (lista de descargas y capturador, por nombre y carpeta,
+ * como en `revisar`) y los saca de la lista. Los ficheros ya bajados no se tocan: JDownloader solo
+ * olvida los enlaces. Si JDownloader no responde, igual salen de la lista.
+ */
+async function borrar(ids) {
+  const lista = new Set((Array.isArray(ids) ? ids : []).map(String).slice(0, 1000));
+  const jd = require('./jdownloader');
+  const { url: jdUrl } = await jd.ajustes();
+  const datos = await almacen.leer();
+  const elegidos = (datos.paquetes || []).filter(p => lista.has(p.id));
+  let enJd = 0;
+  if (jdUrl && elegidos.length) {
+    const coincide = k =>
+      elegidos.some(p => k.name === p.nombre && (!p.destino || k.saveTo === p.destino));
+    for (const [consulta, quitarRuta] of [
+      ['/downloadsV2/queryPackages', '/downloadsV2/removeLinks'],
+      ['/linkgrabberv2/queryPackages', '/linkgrabberv2/removeLinks'],
+    ]) {
+      const paquetes = await jd.llamar(jdUrl, consulta, [{ saveTo: true }]).catch(() => []);
+      const uuids = (Array.isArray(paquetes) ? paquetes : []).filter(coincide).map(k => k.uuid);
+      if (uuids.length) {
+        await jd.llamar(jdUrl, quitarRuta, [[], uuids]);
+        enJd += uuids.length;
+      }
+    }
+  }
+  let quitados = 0;
+  await almacen.cambiar(d => {
+    for (const p of d.paquetes || []) {
+      if (lista.has(p.id) && !p.quitado) {
+        p.quitado = Date.now();
+        quitados++;
+      }
+    }
+  });
+  return { quitados, enJd };
+}
+
+/**
+ * Limpiar JDownloader entero: todo lo que tiene en la lista de descargas y en el capturador sale
+ * (los ficheros ya bajados se quedan en el disco) y los envíos que no terminaron salen de «En
+ * camino». Para cuando se acumulan paquetes que llevan días sin bajar nada.
+ */
+async function limpiarJd() {
+  const jd = require('./jdownloader');
+  const { url: jdUrl } = await jd.ajustes();
+  if (!jdUrl) {
+    const e = new Error('JDownloader no está configurado.');
+    e.status = 409;
+    throw e;
+  }
+  let enJd = 0;
+  for (const [consulta, quitarRuta] of [
+    ['/downloadsV2/queryPackages', '/downloadsV2/removeLinks'],
+    ['/linkgrabberv2/queryPackages', '/linkgrabberv2/removeLinks'],
+  ]) {
+    const paquetes = await jd.llamar(jdUrl, consulta, [{}]);
+    const uuids = (Array.isArray(paquetes) ? paquetes : []).map(k => k.uuid);
+    if (uuids.length) {
+      await jd.llamar(jdUrl, quitarRuta, [[], uuids]);
+      enJd += uuids.length;
+    }
+  }
+  let quitados = 0;
+  await almacen.cambiar(d => {
+    for (const p of d.paquetes || []) {
+      if (p.estado !== 'terminado' && !p.quitado) {
+        p.quitado = Date.now();
+        quitados++;
+      }
+    }
+  });
+  return { quitados, enJd };
+}
+
 /** Pone en marcha las descargas de JDownloader si están paradas. */
 async function arrancarDescargas() {
   const jd = require('./jdownloader');
@@ -806,6 +883,8 @@ function enviadosDe(paquetes, enlaces) {
 }
 
 module.exports = {
+  borrar,
+  limpiarJd,
   descartar,
   deshacerDescarte,
   quitar,

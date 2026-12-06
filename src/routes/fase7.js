@@ -143,6 +143,17 @@ protocolo.post(
   manejar(async req => ({ quitados: await paquetesJd.quitar((req.body || {}).ids) }))
 );
 
+/** Borrar de verdad (también lo que está bajando): sale de JDownloader y de la lista. `{ids}`. */
+protocolo.post(
+  '/descargas/borrar',
+  manejar(async req => paquetesJd.borrar((req.body || {}).ids))
+);
+/** Vaciar JDownloader entero (descargas y capturador) y sacar de la lista lo que no terminó. */
+protocolo.post(
+  '/descargas/limpiar-jd',
+  manejar(async () => paquetesJd.limpiarJd())
+);
+
 router.use('/crew/v1', protocolo);
 
 /* ── Interfaz ───────────────────────────────────────────────────────── */
