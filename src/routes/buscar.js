@@ -9,7 +9,7 @@ const { buscarEnTodos, listarSitios } = require('../services/busqueda');
 const fondo = require('../services/busquedasFondo');
 const { firmarDatos } = require('../lib/firmaProxy');
 const directo = require('../services/directo');
-const { hostDe, motoresConfigurados } = require('../services/web');
+const { hostDe, motoresConfigurados, webActiva } = require('../services/web');
 
 const router = express.Router();
 
@@ -47,9 +47,9 @@ router.get('/buscar/sitios', async (req, res, next) => {
         // false: sale apagado de entrada en la pantalla (Ajustes → Sitios)
         porDefecto: !directo.fueraPorDefecto(hostDe(s.perfil.config.searchUrl || ''), opciones),
       })),
-      web: Boolean(config.busqueda.searxngUrl),
+      web: webActiva(),
       // Para elegir buscador web en la pantalla (vacío = todos los de Ajustes).
-      motores: config.busqueda.searxngUrl ? motoresConfigurados() : [],
+      motores: motoresConfigurados(),
     });
   } catch (error) {
     next(error);

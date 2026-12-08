@@ -873,15 +873,39 @@ export function createAjustesView(raiz) {
       className: 'input',
       attrs: { type: 'text', spellcheck: 'false', maxlength: '60' },
     });
+    // Buscador por API además de SearXNG (Google vía Serper, o Brave). La clave no vuelve nunca
+    // del servidor: el campo queda vacío y vacío al guardar = la que ya había.
+    const apiProveedor = el('select', {
+      className: 'input',
+      children: [
+        ['', t('aj.web.api.ninguno')],
+        ['serper', 'Serper (Google)'],
+        ['brave', 'Brave Search'],
+      ].map(([v, texto]) => el('option', { attrs: { value: v }, text: texto })),
+    });
+    const apiClave = el('input', {
+      className: 'input',
+      attrs: { type: 'password', spellcheck: 'false', autocomplete: 'off', maxlength: '200' },
+    });
+    const ponerPistaClave = guardada => {
+      apiClave.value = '';
+      apiClave.placeholder = guardada ? t('aj.web.api.claveGuardada') : '';
+    };
     const resultado = el('p', { className: 'ajustes-resultado' });
     const mostrar = r => {
       resultado.className = `ajustes-resultado ${r.ok ? 'ajustes-resultado--ok' : 'ajustes-resultado--mal'}`;
-      resultado.textContent = r.ok
+      const searx = r.sinRespuesta
         ? t('aj.web.responde', {
             n: r.resultados,
             fallan: r.sinRespuesta.length ? r.sinRespuesta.join(' · ') : '—',
           })
-        : r.error;
+        : r.error || '';
+      const api = !r.api
+        ? ''
+        : r.api.ok
+          ? t('aj.web.api.responde', { n: r.api.resultados })
+          : t('aj.web.api.falla', { error: r.api.error });
+      resultado.textContent = [searx, api].filter(Boolean).join(' · ');
     };
     ajustes
       .busqueda()
@@ -892,12 +916,16 @@ export function createAjustesView(raiz) {
         sitiosALaVez.value = String(d.sitiosALaVez || 6);
         sinProxy.value = (d.sinProxy || []).join('\n');
         palabraFotos.value = d.palabraFotos || '';
+        apiProveedor.value = d.apiProveedor || '';
+        ponerPistaClave(d.apiClaveGuardada);
       })
       .catch(() => {});
     const form = el('form', {
       className: 'card__body ajustes-form',
       children: [
         campo(t('aj.web.url'), url, t('aj.web.url.hint')),
+        campo(t('aj.web.api'), apiProveedor, t('aj.web.api.hint')),
+        campo(t('aj.web.api.clave'), apiClave),
         // S13: lo que casi nunca se toca, plegado (Búsqueda medía casi 4.000 px en el teléfono).
         el('details', {
           className: 'cs-plegable',
@@ -924,6 +952,8 @@ export function createAjustesView(raiz) {
                       await ajustes.probarBusqueda({
                         searxngUrl: url.value,
                         motores: motores.value,
+                        apiProveedor: apiProveedor.value,
+                        apiClave: apiClave.value,
                       })
                     );
                   } catch (error) {
@@ -952,7 +982,11 @@ export function createAjustesView(raiz) {
               sitiosALaVez: Number(sitiosALaVez.value),
               sinProxy: sinProxy.value,
               palabraFotos: palabraFotos.value,
+              apiProveedor: apiProveedor.value,
+              apiClave: apiClave.value,
             });
+            apiProveedor.value = d.apiProveedor || '';
+            ponerPistaClave(d.apiClaveGuardada);
             motores.value = d.motores;
             sinProxy.value = d.sinProxy.join('\n');
             toast(t('aj.guardado'));

@@ -306,7 +306,7 @@ router.post(
 
 router.get(
   '/ajustes/busqueda',
-  manejar(() => ajustesBusqueda.leer())
+  manejar(async () => ajustesBusqueda.publico(await ajustesBusqueda.leer()))
 );
 
 router.put(
@@ -319,7 +319,14 @@ router.post(
   manejar(async req => {
     const b = req.body || {};
     const actual = await ajustesBusqueda.leer();
-    return ajustesBusqueda.probar(b.searxngUrl || actual.searxngUrl, b.motores ?? actual.motores);
+    const [searx, api] = await Promise.all([
+      b.searxngUrl || actual.searxngUrl
+        ? ajustesBusqueda.probar(b.searxngUrl || actual.searxngUrl, b.motores ?? actual.motores)
+        : null,
+      ajustesBusqueda.probarApi(b.apiProveedor, b.apiClave),
+    ]);
+    // La forma de antes (la de SearXNG) más `api`: { ok, resultados } o { ok: false, error }.
+    return { ...(searx || { ok: Boolean(api?.ok), resultados: 0, sinRespuesta: [] }), api };
   })
 );
 

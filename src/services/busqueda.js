@@ -5,7 +5,7 @@ const { readProfiles, ultimosPerfiles } = require('./profiles');
 const { crawl, normalizeCrawlParams } = require('./scraper');
 const { hasSearchTemplate, parseExtensionList } = require('../lib/url');
 const { mapLimit } = require('../lib/concurrency');
-const { buscarEnWeb, buscarEnLaWebAbierta, hostDe } = require('./web');
+const { buscarEnWeb, buscarEnLaWebAbierta, hostDe, webActiva } = require('./web');
 const { groupDuplicates } = require('../lib/dedupe');
 const { parseClockDuration } = require('../lib/media');
 const { detectConfig } = require('./detector');
@@ -250,7 +250,7 @@ async function buscarEnTodos(
   },
   { signal, emit = () => {}, itemsPrevios = [], contar = true } = {}
 ) {
-  const conWeb = web === true && Boolean(config.busqueda.searxngUrl);
+  const conWeb = web === true && webActiva();
   const porSitio = Math.min(
     config.busqueda.maxPaginas,
     Math.max(1, Number.parseInt(paginas, 10) || config.busqueda.paginas)
@@ -270,7 +270,7 @@ async function buscarEnTodos(
       ? todos.filter(s => sitios.includes(s.id))
       : await sinLosDeFuera(todos);
 
-  const conAbierta = abierta === true && Boolean(config.busqueda.searxngUrl);
+  const conAbierta = abierta === true && webActiva();
   emit({
     type: 'sitios',
     sitios: [

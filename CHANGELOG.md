@@ -1,5 +1,13 @@
 # Cambios
 
+## 2.42.0
+
+- Búsqueda web: buscador por API además de SearXNG, en Ajustes → Búsqueda (proveedor y clave). «Serper» da
+  resultados de Google y «Brave» de su propio índice; se piden a la vez que SearXNG y se juntan (los de la API
+  primero, sin repetir). La API solo en la primera página de cada sitio (se paga por consulta). En la pantalla de
+  Buscar se puede elegir solo ese buscador. La clave nunca vuelve a la pantalla. Con API y sin SearXNG, la
+  búsqueda web sigue activa.
+
 ## 2.41.0
 
 - Protocolo: `POST /api/crew/v1/descargas/borrar` (`{ids}`) quita de JDownloader los paquetes de esos envíos

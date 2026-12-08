@@ -1693,6 +1693,14 @@ export const es = {
   'aj.web.palabraFotos': 'Palabra extra al buscar fotos en la web',
   'aj.web.palabraFotos.hint':
     'Se añade a la búsqueda de imágenes de la pestaña Fotos. Vacío: solo el nombre.',
+  'aj.web.api': 'Buscador por API (además de SearXNG)',
+  'aj.web.api.hint':
+    'Serper da resultados de Google (2.500 búsquedas gratis al darte de alta en serper.dev, luego de pago); Brave, de su propio índice (unas 1.000 al mes gratis en api-dashboard.search.brave.com). Se usa solo en la primera página de cada sitio.',
+  'aj.web.api.ninguno': 'Ninguno (solo SearXNG)',
+  'aj.web.api.clave': 'Clave de la API',
+  'aj.web.api.claveGuardada': 'Guardada (vacío = no cambiarla)',
+  'aj.web.api.responde': 'API: ✓ {n} resultados',
+  'aj.web.api.falla': 'API: {error}',
   'aj.sitios.albumes': 'Álbumes de fotos',
   'aj.sitios.albumes.detalle': 'Sin sección de álbumes: no sale en Fotos',
   'aj.sitios.albumes.titulo': 'Álbumes de {nombre}',

@@ -169,7 +169,7 @@ router.get(
   '/fotos/disponible',
   manejar(async () => ({
     sitios: (await fotos.sitiosConAlbumes()).map(s => ({ id: s.id, nombre: s.nombre })),
-    web: Boolean(require('../config').busqueda.searxngUrl),
+    web: require('../services/web').webActiva(),
   }))
 );
 

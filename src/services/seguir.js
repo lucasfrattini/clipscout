@@ -108,7 +108,7 @@ async function sitios() {
   const { listarSitios } = require('./busqueda');
   return {
     sitios: (await listarSitios()).map(s => ({ clave: s.clave, nombre: s.nombre })),
-    abierta: Boolean(require('../config').busqueda.searxngUrl),
+    abierta: require('./web').webActiva(),
   };
 }
 

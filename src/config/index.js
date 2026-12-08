@@ -200,6 +200,12 @@ const config = {
       process.env.BUSQUEDA_WEB_MOTORES || 'startpage,duckduckgo,bing,qwant,yahoo,yandex'
     ).trim(),
     webTimeoutMs: intFromEnv('BUSQUEDA_WEB_TIMEOUT_MS', 20000),
+    // Buscador por API además de SearXNG («serper» = resultados de Google, «brave»), con su
+    // clave; vacío = solo SearXNG. Se cambia en Ajustes. La API se paga por consulta: solo se le
+    // piden estas páginas por sitio (el resto, a SearXNG).
+    apiProveedor: (process.env.BUSQUEDA_API || '').trim().toLowerCase(),
+    apiClave: (process.env.BUSQUEDA_API_CLAVE || '').trim(),
+    apiPaginas: intFromEnv('BUSQUEDA_API_PAGINAS', 1),
     // Páginas de listado (perfil, etiqueta…) halladas en la web que se recorren por sitio
     webListados: intFromEnv('BUSQUEDA_WEB_LISTADOS', 3),
     // Imágenes para clipkeeper: fichas por sitio y tiempo máximo de la búsqueda

@@ -12,6 +12,8 @@ const crew = require('./crew');
  * - `sitiosALaVez`: cuántos sitios se recorren a la vez al buscar (1–10).
  * - `sinProxy`: dominios que van directos, sin la VPN (bloquean su salida).
  * - `palabraFotos`: palabra que se añade al buscar fotos en la web (FO-4); de fábrica, ninguna.
+ * - `apiProveedor` + `apiClave`: buscador por API además de SearXNG («serper» = Google, «brave»).
+ *   La clave nunca vuelve a la pantalla: `publico()` solo dice si hay una guardada.
  *
  * Los valores del entorno (.env) son solo los de partida: lo guardado en Ajustes manda. Se
  * guardan en data/crew.json junto al resto de ajustes, y se aplican en caliente: el cliente HTTP lee
@@ -26,7 +28,15 @@ const DEFECTO = () => ({
   sinProxy: [...config.outboundProxyBypass],
   // FO-4: palabra extra para buscar fotos en la web (de fábrica, ninguna).
   palabraFotos: config.fotos.palabraWeb,
+  apiProveedor: config.busqueda.apiProveedor,
+  apiClave: config.busqueda.apiClave,
 });
+
+/** Lo que ve la pantalla de Ajustes: todo menos la clave de la API. */
+function publico(a) {
+  const { apiClave, ...resto } = a;
+  return { ...resto, apiClaveGuardada: Boolean(apiClave) };
+}
 
 function limpiarDominios(lista) {
   const valores = Array.isArray(lista) ? lista : String(lista || '').split(/[\s,]+/);
@@ -58,6 +68,24 @@ function limpiarMotores(texto) {
     .join(',');
 }
 
+/**
+ * Proveedor y clave de la API. Sin proveedor, la clave se borra; una clave vacía (el campo de la
+ * pantalla, que nunca la muestra) deja la que había.
+ */
+function apiNueva(actual, cambios) {
+  const { PROVEEDORES } = require('./web');
+  const proveedor =
+    cambios.apiProveedor === undefined
+      ? actual.apiProveedor || ''
+      : String(cambios.apiProveedor).trim().toLowerCase();
+  if (!PROVEEDORES.includes(proveedor)) return { apiProveedor: '', apiClave: '' };
+  const clave = String(cambios.apiClave ?? '').trim();
+  if (clave && !/^[\x21-\x7e]{8,200}$/.test(clave)) {
+    throw new crew.ErrorCrew('La clave de la API no parece válida.');
+  }
+  return { apiProveedor: proveedor, apiClave: clave || actual.apiClave || '' };
+}
+
 /** Aplica a la configuración en memoria lo que usan los demás módulos. */
 function aplicar(a) {
   config.busqueda.searxngUrl = a.searxngUrl;
@@ -66,6 +94,8 @@ function aplicar(a) {
   config.busqueda.sitiosALaVez = a.sitiosALaVez;
   config.outboundProxyBypass.splice(0, config.outboundProxyBypass.length, ...a.sinProxy);
   config.fotos.palabraWeb = a.palabraFotos || '';
+  config.busqueda.apiProveedor = a.apiProveedor || '';
+  config.busqueda.apiClave = a.apiClave || '';
 }
 
 async function leer() {
@@ -105,6 +135,7 @@ async function guardar(cambios = {}) {
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 60),
+    ...apiNueva(actual, cambios),
   };
   const cambiaProxy = nuevo.sinProxy.join(',') !== actual.sinProxy.join(',');
   await crew.cambiar(d => {
@@ -118,7 +149,7 @@ async function guardar(cambios = {}) {
     servicios.olvidar('searxng');
     if (nuevo.searxngUrl) servicios.probarEnFondo('searxng');
   }
-  return nuevo;
+  return publico(nuevo);
 }
 
 /**
@@ -184,8 +215,35 @@ async function probar(url, motores) {
   }
 }
 
+/**
+ * Prueba el buscador por API con una consulta (gasta una del cupo). Con `clave` vacía, la
+ * guardada. Nunca lanza.
+ */
+async function probarApi(proveedor, clave) {
+  const actual = await leer();
+  const p = String(proveedor ?? actual.apiProveedor ?? '')
+    .trim()
+    .toLowerCase();
+  if (!p) return null;
+  const antes = { p: config.busqueda.apiProveedor, c: config.busqueda.apiClave };
+  config.busqueda.apiProveedor = p;
+  config.busqueda.apiClave = String(clave || '').trim() || actual.apiClave || '';
+  try {
+    if (!config.busqueda.apiClave) return { ok: false, error: 'Falta la clave.' };
+    const d = await require('./web').consultarApi('test', 1);
+    return d
+      ? { ok: true, resultados: d.results.length }
+      : { ok: false, error: `${p} no respondió` };
+  } finally {
+    config.busqueda.apiProveedor = antes.p;
+    config.busqueda.apiClave = antes.c;
+  }
+}
+
 module.exports = {
   leer,
+  publico,
+  probarApi,
   cargar,
   guardar,
   probar,

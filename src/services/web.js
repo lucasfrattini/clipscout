@@ -41,12 +41,31 @@ function plano(texto) {
     .replace(/[^a-z0-9]/g, '');
 }
 
-/** Los buscadores de Ajustes → Búsqueda, en lista («google cse», «bing», «yandex»…). */
+/** Buscadores por API que se saben consultar (el nombre es el de Ajustes y el del selector). */
+const PROVEEDORES = ['serper', 'brave'];
+
+/** El buscador por API de Ajustes, si tiene clave; si no, ''. */
+function proveedorApi() {
+  const p = config.busqueda.apiProveedor;
+  return PROVEEDORES.includes(p) && config.busqueda.apiClave ? p : '';
+}
+
+/** ¿Hay con qué buscar en la web (SearXNG o un buscador por API)? */
+function webActiva() {
+  return Boolean(config.busqueda.searxngUrl || proveedorApi());
+}
+
+/** Los buscadores de Ajustes → Búsqueda, en lista («google cse», «bing», «yandex»…), más el de
+ *  la API si hay uno (así también se puede elegir solo ese en la pantalla de Buscar). */
 function motoresConfigurados() {
-  return String(config.busqueda.webMotores || '')
-    .split(',')
-    .map(m => m.trim())
-    .filter(Boolean);
+  const lista = config.busqueda.searxngUrl
+    ? String(config.busqueda.webMotores || '')
+        .split(',')
+        .map(m => m.trim())
+        .filter(Boolean)
+    : [];
+  const api = proveedorApi();
+  return api && !lista.includes(api) ? [...lista, api] : lista;
 }
 
 /**
@@ -61,12 +80,77 @@ function motorValido(motor) {
   return m && motoresConfigurados().includes(m) ? m : '';
 }
 
-/** Una página de resultados de SearXNG en JSON, o null si no responde. */
+const senal = signal =>
+  AbortSignal.any([AbortSignal.timeout(config.busqueda.webTimeoutMs), ...(signal ? [signal] : [])]);
+
+/**
+ * Una página del buscador por API, en la forma de SearXNG (`{ results: [{ url, title }] }`), o
+ * null si no hay o no responde (sin crédito, clave mala…: se sigue con SearXNG).
+ */
+async function consultarApi(consulta, pagina, { signal } = {}) {
+  const p = proveedorApi();
+  if (!p) return null;
+  try {
+    let r;
+    if (p === 'serper') {
+      r = await fetch('https://google.serper.dev/search', {
+        method: 'POST',
+        headers: { 'X-API-KEY': config.busqueda.apiClave, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: consulta, page: pagina, num: 20 }),
+        signal: senal(signal),
+      });
+    } else {
+      const params = new URLSearchParams({ q: consulta, count: '20', offset: String(pagina - 1) });
+      r = await fetch(`https://api.search.brave.com/res/v1/web/search?${params}`, {
+        headers: { 'X-Subscription-Token': config.busqueda.apiClave, Accept: 'application/json' },
+        signal: senal(signal),
+      });
+    }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    const lista =
+      p === 'serper'
+        ? (d.organic || []).map(x => ({ url: x.link, title: x.title || '' }))
+        : (d.web?.results || []).map(x => ({ url: x.url, title: x.title || '' }));
+    return {
+      results: lista.filter(x => typeof x.url === 'string').map(x => ({ ...x, engines: [p] })),
+    };
+  } catch (error) {
+    if (!signal?.aborted) logger.warn(`Búsqueda web: ${p} no respondió (${error.message})`);
+    return null;
+  }
+}
+
+/**
+ * Una página de resultados: SearXNG y el buscador por API a la vez, juntos (los de la API primero,
+ * sin repetir), o null si ninguno responde. Con un buscador elegido en la pantalla, solo ese. La
+ * API solo en las primeras `apiPaginas` páginas: se paga por consulta.
+ */
 async function consultar(consulta, pagina, { signal, motor = '' } = {}) {
+  const elegido = motorValido(motor);
+  const api = proveedorApi();
+  const conApi = api && (!elegido || elegido === api) && pagina <= config.busqueda.apiPaginas;
+  const conSearx = Boolean(config.busqueda.searxngUrl) && (!api || elegido !== api);
+  const [a, s] = await Promise.all([
+    conApi ? consultarApi(consulta, pagina, { signal }) : null,
+    conSearx ? consultarSearx(consulta, pagina, { signal, motor: elegido }) : null,
+  ]);
+  if (!a && !s) return null;
+  const vistas = new Set();
+  const results = [...(a?.results || []), ...(s?.results || [])].filter(x => {
+    if (vistas.has(x.url)) return false;
+    vistas.add(x.url);
+    return true;
+  });
+  return { results };
+}
+
+/** Una página de resultados de SearXNG en JSON, o null si no responde. */
+async function consultarSearx(consulta, pagina, { signal, motor = '' } = {}) {
   const base = config.busqueda.searxngUrl;
   if (!base) return null;
   const params = new URLSearchParams({ q: consulta, format: 'json', pageno: String(pagina) });
-  const motores = motorValido(motor) || config.busqueda.webMotores;
+  const motores = (motor && motor !== proveedorApi() && motor) || config.busqueda.webMotores;
   if (motores) params.set('engines', motores);
   const url = `${base.replace(/\/+$/, '')}/search?${params}`;
   try {
@@ -96,8 +180,7 @@ async function consultar(consulta, pagina, { signal, motor = '' } = {}) {
  */
 async function buscarEnWeb(q, perfilConfig, { signal, motor = '' } = {}) {
   const vacio = { fichas: [], listados: [] };
-  const base = config.busqueda.searxngUrl;
-  if (!base) return vacio;
+  if (!webActiva()) return vacio;
   const host = hostDe(perfilConfig.searchUrl);
   if (!host) return vacio;
   const termino = plano(q);
@@ -148,7 +231,7 @@ const NO_ES_FICHA = /^\/?$|^\/(?:search|tag|tags|category|categories|login|signu
  * buscador (lo más relevante primero).
  */
 async function buscarEnLaWebAbierta(q, { excluir = new Set(), signal, motor = '' } = {}) {
-  if (!config.busqueda.searxngUrl) return [];
+  if (!webActiva()) return [];
   const porDominio = new Map();
   const elegidas = [];
   const vistas = new Set();
@@ -184,7 +267,11 @@ module.exports = {
   buscarEnWeb,
   buscarEnLaWebAbierta,
   consultaSite,
+  consultarApi,
   hostDe,
+  PROVEEDORES,
+  proveedorApi,
+  webActiva,
   motoresConfigurados,
   motorValido,
 };
