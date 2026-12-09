@@ -176,7 +176,12 @@ async function main() {
   const cortadas = [];
   async function pasada() {
     const fallosPasada = [];
-    const navegador = await chromium.launch();
+    // Las páginas las sirve Playwright (route.fulfill) y Chromium las trata como «públicas»: sin esto
+    // bloquea sus llamadas a la API si la instancia está en una IP de la red local (no en 127.0.0.1).
+    // En un navegador real la página y la API vienen del mismo servidor y no pasa.
+    const navegador = await chromium.launch({
+      args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'],
+    });
     try {
       const contexto = await navegador.newContext({ ...devices['iPhone 13'], locale: 'es-ES' });
       // Ni aviso legal ni guía encima (solo cookies del navegador de prueba: nada en el servidor).
