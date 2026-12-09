@@ -42,7 +42,20 @@ puerto() {
   if [[ -f .env ]]; then p="$(grep -E '^\s*HOST_PORT\s*=' .env | tail -1 | cut -d= -f2- | tr -d ' "'"'" || true)"; fi
   echo "${p:-3001}"
 }
-URL="http://127.0.0.1:$(puerto)"
+# Destino: este equipo, o con CLIPSCOUT_REMOTO=usuario@host (en el entorno o en .desplegar.env, no
+# versionado) otro servidor por SSH: allí corren Docker, la copia de los datos y la clave de la
+# comprobación. Los datos están en la MISMA ruta en los dos (el compose monta rutas absolutas).
+[[ -f "$RAIZ/.desplegar.env" ]] && . "$RAIZ/.desplegar.env"
+REMOTO="${CLIPSCOUT_REMOTO:-}"
+if [[ -n "$REMOTO" ]]; then
+  export DOCKER_HOST="ssh://$REMOTO"
+  URL="http://${REMOTO#*@}:$(puerto)"
+else
+  URL="http://127.0.0.1:$(puerto)"
+fi
+en_destino() {  # ejecuta en el destino; la entrada estándar pasa tal cual
+  if [[ -n "$REMOTO" ]]; then ssh -o BatchMode=yes "$REMOTO" "$(printf '%q ' "$@")"; else "$@"; fi
+}
 
 version_desplegada() {
   timeout 10 curl -fsS "$URL/api/crew/v1/status" 2>/dev/null |
@@ -79,7 +92,7 @@ RAMA="$(git rev-parse --abbrev-ref HEAD)"
 [[ "$RAMA" == "main" ]] || no_se_despliega "Estás en «$RAMA»: se despliega solo desde main."
 ok "En main ($(git rev-parse --short HEAD), versión $VERSION)"
 RAIZ_DOCKER="$(timeout 20 docker info --format '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)"
-LIBRE_KB="$(df -Pk "$RAIZ_DOCKER" 2>/dev/null | awk 'NR==2 {print $4}')"
+LIBRE_KB="$(en_destino df -Pk "$RAIZ_DOCKER" 2>/dev/null | awk 'NR==2 {print $4}')"
 [[ -n "$LIBRE_KB" ]] || no_se_despliega "No se pudo medir el espacio libre de $RAIZ_DOCKER."
 LIBRE_GB=$((LIBRE_KB / 1024 / 1024))
 [[ $LIBRE_GB -ge $MIN_LIBRE_GB ]] || no_se_despliega "Solo quedan $LIBRE_GB GB en el disco de Docker ($RAIZ_DOCKER); hacen falta $MIN_LIBRE_GB."
@@ -136,7 +149,7 @@ CLAVE="$(
   { [[ -f .env ]] && grep -E '^\s*CLIPGEIST_CLAVE\s*=' .env | tail -1 | cut -d= -f2- | tr -d ' "'"'"; } || true
 )"
 if [[ -z "$CLAVE" ]]; then
-  CLAVE="$(node -e 'try{process.stdout.write(require(process.argv[1]).api_key||"")}catch{}' "$DATOS/crew.json")"
+  CLAVE="$(en_destino cat "$DATOS/crew.json" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).api_key||"")}catch{}})')"
 fi
 EN_CURSO="$(timeout 15 curl -fsS -H "X-Api-Key: $CLAVE" "$URL/api/buscar/cola" 2>/dev/null |
   node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).busquedas.filter(b=>b.estado!=="fin").length)}catch{console.log("?")}})' || echo "?")"
@@ -144,8 +157,8 @@ EN_CURSO="$(timeout 15 curl -fsS -H "X-Api-Key: $CLAVE" "$URL/api/buscar/cola" 2
 ok "Ninguna búsqueda en marcha"
 ANTES="$(version_desplegada)"
 DESTINO="$RESPALDOS/$FECHA-${ANTES:-desconocida}"
-mkdir -p "$DESTINO"
-timeout 300 python3 - "$DATOS" "$DESTINO" <<'PY' || no_se_despliega "La copia de seguridad falló: no se toca nada."
+en_destino mkdir -p "$DESTINO"
+en_destino timeout 300 python3 - "$DATOS" "$DESTINO" <<'PY' || no_se_despliega "La copia de seguridad falló: no se toca nada."
 import json, pathlib, shutil, sqlite3, sys
 datos, destino = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 n = 0
@@ -176,7 +189,7 @@ print(f'   {n} ficheros copiados')
 PY
 ok "Copia en $DESTINO"
 # Solo las 5 últimas.
-ls -1d "$RESPALDOS"/*/ 2>/dev/null | sort | head -n -5 | while read -r viejo; do rm -rf -- "$viejo"; done
+en_destino sh -c 'ls -1d "$1"/*/ 2>/dev/null | sort | head -n -5 | while read -r v; do rm -rf -- "$v"; done' _ "$RESPALDOS"
 ok "Se conservan las 5 últimas copias"
 
 # ── 4. Imagen ───────────────────────────────────────────────────────────────
@@ -207,7 +220,13 @@ ok "healthy y en la versión $VERSION"
 
 # ── 6. Comprobación posterior, en solo lectura ──────────────────────────────
 paso "6. Comprobación en solo lectura contra la instancia desplegada"
-if ! timeout 300 e2e/tras-desplegar --url "$URL" --datos "$DATOS" --env "$RAIZ/.env"; then
+DATOS_CLAVE="$DATOS"
+if [[ -n "$REMOTO" ]]; then  # la clave vive en el destino: se trae solo crew.json a una carpeta temporal
+  DATOS_CLAVE="$(mktemp -d -t clipscout-clave.XXXXXX)"
+  trap 'rm -rf "$DATOS_CLAVE"' EXIT
+  (umask 077; en_destino cat "$DATOS/crew.json" > "$DATOS_CLAVE/crew.json")
+fi
+if ! timeout 300 e2e/tras-desplegar --url "$URL" --datos "$DATOS_CLAVE" --env "$RAIZ/.env"; then
   mal "La comprobación tras desplegar falló. Si es grave: ./desplegar.sh --volver"
   exit 1
 fi

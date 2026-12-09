@@ -16,6 +16,10 @@ npm run e2e                    # end-to-end walkthroughs in Chromium (e2e/correr
 ./desplegar.sh --simular       # what a deploy would do (checks + all tests)
 ```
 
+**Target:** this machine by default; if the app runs on another server, a `.desplegar.env` (not
+versioned) with `CLIPSCOUT_REMOTO=user@host` makes Docker, the data backup and the post-deploy key
+lookup run there over SSH (data at the same absolute path as this repo).
+
 **Deploying: `./desplegar.sh` is the ONLY way** (never `docker compose up -d --build` by hand). It
 blocks if unit tests, lint, format or `e2e/correr` fail, backs up `data/` first, keeps the previous
 image as `clipscout:anterior` (`./desplegar.sh --volver`) and checks the live instance read-only

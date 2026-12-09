@@ -44,3 +44,6 @@ empaquetado/dist-win/
 # Recorridos de punta a punta: Playwright propio (si no está en node_modules) y las capturas.
 e2e/.pw/
 e2e/salida/
+
+# Destino del despliegue (CLIPSCOUT_REMOTO=…), propio de cada equipo
+.desplegar.env
