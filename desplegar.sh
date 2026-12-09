@@ -153,8 +153,12 @@ if [[ -z "$CLAVE" ]]; then
 fi
 EN_CURSO="$(timeout 15 curl -fsS -H "X-Api-Key: $CLAVE" "$URL/api/buscar/cola" 2>/dev/null |
   node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).busquedas.filter(b=>b.estado!=="fin").length)}catch{console.log("?")}})' || echo "?")"
-[[ "$EN_CURSO" == "0" ]] || no_se_despliega "Hay búsquedas en marcha o en cola ($EN_CURSO) o no se pudo saber: espera a que acaben."
-ok "Ninguna búsqueda en marcha"
+if [[ -z "$(version_desplegada)" ]]; then
+  echo "   · no hay instancia respondiendo en $URL (primera vez o parada): nada que cortar"
+else
+  [[ "$EN_CURSO" == "0" ]] || no_se_despliega "Hay búsquedas en marcha o en cola ($EN_CURSO) o no se pudo saber: espera a que acaben."
+  ok "Ninguna búsqueda en marcha"
+fi
 ANTES="$(version_desplegada)"
 DESTINO="$RESPALDOS/$FECHA-${ANTES:-desconocida}"
 en_destino mkdir -p "$DESTINO"
