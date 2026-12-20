@@ -199,6 +199,9 @@ async function registrar({
   biblioteca = null,
   fichas = [],
   jobIds = [],
+  intento = 1,
+  detalles = {},
+  esperadosEn = null,
 }) {
   const id = crypto.randomUUID();
   await almacen.cambiar(d => {
@@ -217,6 +220,9 @@ async function registrar({
       sustituidas: [],
       sinDirecto: [],
       directos: {},
+      intento,
+      detalles,
+      esperadosEn,
     });
     d.paquetes = d.paquetes.slice(0, config.jd.maxPaquetes);
   });
@@ -464,6 +470,22 @@ function rescatesSinEfecto(p, memoria) {
 }
 
 /**
+ * Lo que este paquete ya no va a bajar y se puede buscar en otro sitio: ni JDownloader ni el fichero
+ * directo pudieron. Una vez por paquete y solo en el primer intento (lo que llegó de otro sitio y
+ * también falla no se sigue persiguiendo). Hace falta la duración para saber que es la misma. Pura.
+ */
+function paraOtroSitio(p, r, caidos) {
+  if (p.otroSitio || (p.intento || 1) > 1 || !['error', 'incompleto'].includes(r.estado)) return [];
+  const directoCaido = caidos.map(l => p.directos[l.url]).filter(Boolean);
+  const muertas = new Set([...(p.sinDirecto || []), ...directoCaido, ...(p.faltan || [])]);
+  // Aún queda algo por intentar en este paquete: se espera a saberlo todo.
+  if (caidos.some(l => l.ficha && !muertas.has(l.ficha))) return [];
+  return [...muertas]
+    .filter(f => p.detalles?.[f]?.titulo && p.detalles[f].duracion > 0)
+    .map(f => ({ ...p.detalles[f], origen_url: f, ...p.esperadosEn }));
+}
+
+/**
  * Consulta a JDownloader el estado de los paquetes vigilados (o de `soloId`) y aplica lo que
  * toque: estado, contadores y fichero directo para lo caído. `forzar`: reintentar también lo ya
  * sustituido (botón «Reintentar»).
@@ -484,7 +506,7 @@ function revisar(opciones = {}) {
 
 async function revisarUnaVez({ soloId = null, forzar = false } = {}) {
   const jd = require('./jdownloader');
-  const { url: jdUrl, autostart = true } = await jd.ajustes();
+  const { url: jdUrl, autostart = true, otroSitio = true } = await jd.ajustes();
   if (!jdUrl) return { revisados: 0 };
   const datos = await almacen.leer();
   const ahora = Date.now();
@@ -505,6 +527,7 @@ async function revisarUnaVez({ soloId = null, forzar = false } = {}) {
   const escaneos = new Map(); // carpeta → respuesta de clipkeeper en esta pasada (S9)
   const memoriaRescate = { ...(datos.rescateFallido || {}) };
   let sustituidas = 0;
+  const pedirOtroSitio = [];
   for (const p0 of objetivo) {
     const p = structuredClone(p0);
     // «Reintentar» vuelve a intentar también las fichas que JDownloader nunca llegó a ver.
@@ -648,6 +671,11 @@ async function revisarUnaVez({ soloId = null, forzar = false } = {}) {
         ...(r.faltan ? { faltan: r.faltan, total: p.fichas.length } : {}),
       });
     }
+    const otras = ultima || forzar || otroSitio === false ? [] : paraOtroSitio(p, r, caidos);
+    if (otras.length > 0) {
+      p.otroSitio = { cuando: ahora, pedidos: otras.length };
+      pedirOtroSitio.push(...otras);
+    }
     // Qué fichas fallan ahora (para decir en Actividad qué falló, no solo «error»).
     const fallan = [...new Set(caidos.map(l => l.ficha || l.url).filter(Boolean))];
     if (fallan.length) p.fallan = fallan.slice(0, 50);
@@ -673,6 +701,14 @@ async function revisarUnaVez({ soloId = null, forzar = false } = {}) {
         : p;
     });
   });
+  // Después de guardar: la búsqueda va aparte y manda un paquete nuevo.
+  if (pedirOtroSitio.length > 0) {
+    try {
+      require('./mas').porOtroSitio({ items: pedirOtroSitio });
+    } catch (error) {
+      logger.warn(`Por otro sitio: ${error.message}`);
+    }
+  }
   return { revisados: objetivo.length, sustituidas };
 }
 
@@ -883,6 +919,7 @@ function enviadosDe(paquetes, enlaces) {
 }
 
 module.exports = {
+  paraOtroSitio,
   borrar,
   limpiarJd,
   descartar,

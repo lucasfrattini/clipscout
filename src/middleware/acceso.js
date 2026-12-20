@@ -88,6 +88,12 @@ const PERMITIDAS_CONEXION = [
   ['POST', '/api/crew/v1/descargas/quitar'],
   ['POST', '/api/crew/v1/descargas/borrar'],
   ['POST', '/api/crew/v1/descargas/limpiar-jd'],
+  // C9 y C10 · «Más como este» y lo que no llegó, por otro sitio.
+  ['POST', '/api/crew/v1/mas'],
+  ['GET', '/api/crew/v1/mas'],
+  ['GET', /^\/api\/crew\/v1\/mas\/[\w-]{1,64}\/\d{1,3}\.jpg$/],
+  ['POST', /^\/api\/crew\/v1\/mas\/[\w-]{1,64}\/(enviar|quitar)$/],
+  ['POST', '/api/crew/v1/otro-sitio'],
   // Paso 4: los errores guardados, para que otra app pueda enseñar los de todas.
   ['GET', '/api/crew/v1/errores'],
 ];

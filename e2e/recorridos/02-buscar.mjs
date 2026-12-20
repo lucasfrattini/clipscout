@@ -40,6 +40,58 @@ await recorrido('02-buscar', async ({ url, jd, ck, abrir, paso, registro, espera
   await auditar('buscar-pestana-sitio-b');
   await pagina.locator('.buscar__fila-marcas button', { hasText: 'Todos' }).click();
 
+  paso('mantener el dedo en una miniatura pasa los fotogramas; no selecciona ni abre la ficha');
+  await pagina.evaluate(() => window.scrollTo(0, 0));
+  await pagina.route('**/api/vista-previa?*', async ruta => {
+    // Una tira de 3 × 2 fotogramas de 320 × 180, de colores.
+    const tira = await pagina.evaluate(() => {
+      const c = Object.assign(document.createElement('canvas'), { width: 968, height: 364 });
+      const x = c.getContext('2d');
+      for (let i = 0; i < 6; i += 1) {
+        x.fillStyle = `hsl(${i * 60} 70% 50%)`;
+        x.fillRect((i % 3) * 324, Math.floor(i / 3) * 184, 320, 180);
+      }
+      return c.toDataURL('image/jpeg').split(',')[1];
+    });
+    await ruta.fulfill({
+      body: Buffer.from(tira, 'base64'),
+      headers: { 'Content-Type': 'image/jpeg', 'X-Fotogramas': '6', 'X-Columnas': '3' },
+    });
+  });
+  const dedo = (tipo, dx = 0) =>
+    pagina
+      .locator('.buscar__imagen')
+      .first()
+      .evaluate(
+        (n, [que, mas]) => {
+          const r = n.getBoundingClientRect();
+          n.dispatchEvent(
+            new PointerEvent(que, {
+              bubbles: true,
+              pointerId: 5,
+              pointerType: 'touch',
+              clientX: r.left + 10 + mas * (r.width - 20),
+              clientY: r.top + r.height / 2,
+            })
+          );
+        },
+        [tipo, dx]
+      );
+  await dedo('pointerdown');
+  await pagina.locator('.buscar__pase canvas').waitFor({ timeout: 5000 });
+  const color = () =>
+    pagina.locator('.buscar__pase canvas').evaluate(c => {
+      return [...c.getContext('2d').getImageData(100, 90, 1, 1).data].slice(0, 3).join();
+    });
+  await dedo('pointermove', 0.02);
+  const primero = await color();
+  await dedo('pointermove', 1);
+  if ((await color()) === primero) throw new Error('mover el dedo no cambia el fotograma');
+  await auditar('buscar-fotogramas');
+  await dedo('pointerup', 1);
+  if (await pagina.locator('.cg-modo-seleccion').count()) throw new Error('entró en selección');
+  await pagina.unroute('**/api/vista-previa?*');
+
   paso('tandas: 60 pintados y «Ver más» con el resto');
   await esperarA(async () => (await pagina.locator('.buscar__tarjeta').count()) === 60, {
     que: 'la primera tanda de 60',

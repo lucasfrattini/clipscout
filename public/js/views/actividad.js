@@ -984,6 +984,7 @@ export function createActividadView(raiz) {
       paquete_fallido: '#/actividad/descargas',
       paquete_incompleto: '#/actividad/descargas',
       sitio_roto: '#/ajustes/busqueda',
+      otro_sitio: '#/actividad/descargas',
       busqueda_terminada: '#/actividad/busquedas',
       disco_bajo: '#/ajustes/diagnostico',
       disco_critico: '#/ajustes/diagnostico',

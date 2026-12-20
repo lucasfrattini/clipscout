@@ -6,6 +6,7 @@ import { createJdEnvio } from '../components/jdEnvio.js';
 import { altaSitiosDialog } from '../components/altaSitios.js';
 import { palabras, normalizar as normalizarTexto } from '../filtros.js';
 import { claveAlbum } from '../albumes.js';
+import { pasarFotogramas } from '../fotogramas.js';
 import { abrirHoja, menuAcciones } from '../hojas.js';
 import { paraDescargarTodo, fechaCorta } from '../unaMano.js';
 import { carpetaPropuesta } from '../carpetas.js';
@@ -18,6 +19,7 @@ import {
   tipoDeEntrada,
   repartirPorNombre,
   pareceNombre,
+  puntuar,
 } from '../buscarModelo.js';
 
 /** El «sitio» de lo encontrado en toda la web (no es una configuración guardada). */
@@ -657,6 +659,10 @@ export function createBuscarView(root) {
     ocultarEnviados = false;
     pintarResultados();
   });
+  const cuentaFallan = contadorBoton(() => {
+    ocultarFallan = false;
+    pintarResultados();
+  });
   const cuentaDescartados = contadorBoton(() => {
     descartados.clear();
     pintarResultados();
@@ -717,6 +723,7 @@ export function createBuscarView(root) {
     }),
     cuentaTengo,
     cuentaEnviados,
+    cuentaFallan,
     cuentaDescartados,
     botonParar,
     botonRecoger,
@@ -851,7 +858,37 @@ export function createBuscarView(root) {
   let idiomaFiltro = ''; // '' = cualquiera; un resultado «dudoso» no se oculta nunca
   let verOcultos = false;
   let soloFrase = false; // «frase exacta»: oculta (con contador) lo que no la lleva seguida
-  let orden = 'llegada'; // 'llegada' | 'relevancia' | 'duracion'
+  let orden = 'mejores'; // 'mejores' | 'llegada' | 'relevancia' | 'duracion'
+  /*
+   * «Mejores primero» (2.43): con qué puntuar llega del servidor al empezar a buscar. Los sitios
+   * cuyas descargas fallan más de la mitad salen aparte, con su contador, como lo ya enviado.
+   */
+  let paraOrdenar = null;
+  let notas = new WeakMap(); // resultado → nota (con su duración y título no cambia)
+  let ocultarFallan = true;
+  let lugares = null; // r.url → posición: la lista quieta mientras se recorre
+  let reordenar = false; // se eligió otro orden: aplicarlo aunque la lista esté a medias
+  const notaDe = r => {
+    if (!notas.has(r)) notas.set(r, puntuar(r, paraOrdenar));
+    return notas.get(r);
+  };
+  async function cargarOrden() {
+    try {
+      const r = await fetch('/api/buscar/orden');
+      if (!r.ok) return;
+      paraOrdenar = await r.json();
+      notas = new WeakMap();
+      pintarResultados();
+    } catch {
+      // sin eso, por llegada
+    }
+  }
+  const sitiosFallan = () =>
+    new Set(
+      Object.entries(paraOrdenar?.sitios || {})
+        .filter(([, s]) => s.falla)
+        .map(([d]) => d)
+    );
   const textoNormal = crearTextoNormal(); // resultado → texto normalizado (una vez)
   const descartados = new Set(); // fichas quitadas a mano de esta búsqueda
 
@@ -888,6 +925,8 @@ export function createBuscarView(root) {
   function calcular() {
     const pasada = calcularLista(resultados, {
       orden,
+      nota: paraOrdenar ? notaDe : null,
+      lugares,
       enPestana,
       ocultarRepetidos,
       copias,
@@ -898,6 +937,8 @@ export function createBuscarView(root) {
         ocultarEnviados,
         enBiblioteca,
         enviados,
+        // Con un solo sitio elegido se ve todo lo suyo.
+        sitiosFallan: ocultarFallan && pestana === 'todos' ? sitiosFallan() : null,
         contener,
         excluir,
         soloFrase,
@@ -967,6 +1008,7 @@ export function createBuscarView(root) {
   const selectOrden = el('select', { className: 'input' });
   selectOrden.addEventListener('change', () => {
     orden = selectOrden.value;
+    reordenar = true;
     pintarResultados();
   });
   const casillaFiltro = (inicial, alCambiar) => {
@@ -1007,7 +1049,7 @@ export function createBuscarView(root) {
     }
     idioma.value = idiomaFiltro;
     clear(selectOrden);
-    for (const v of ['llegada', 'relevancia', 'duracion']) {
+    for (const v of ['mejores', 'llegada', 'relevancia', 'duracion']) {
       selectOrden.append(el('option', { attrs: { value: v }, text: t(`buscar.orden.${v}`) }));
     }
     selectOrden.value = orden;
@@ -1481,15 +1523,29 @@ export function createBuscarView(root) {
     quitarDeLaLista(quitar);
     seleccion.limpiar();
   }
+  /** Lo que se quita una y otra vez baja en las próximas búsquedas (2.43). */
+  function apuntarQuitados(items, deshacer) {
+    if (!items.length) return;
+    fetch('/api/buscar/quitados', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items, termino: ultimaBusqueda, deshacer }),
+    }).catch(() => {});
+  }
   /** Quitar de la lista es reversible: sin pregunta, con «Deshacer». */
   function quitarDeLaLista(enlaces) {
     if (!enlaces.length) return;
     for (const e of enlaces) descartados.add(e);
+    const quitados = resultados
+      .filter(r => enlaces.includes(enlaceDe(r)))
+      .map(r => ({ titulo: r.title || '', url: enlaceDe(r) }));
+    apuntarQuitados(quitados, false);
     pintarResultados();
     const aviso = window.cgAviso
       ? window.cgAviso(tp('buscar.quitados', enlaces.length), {
           deshacer: () => {
             for (const e of enlaces) descartados.delete(e);
+            apuntarQuitados(quitados, true);
             pintarResultados();
           },
         })
@@ -1560,6 +1616,16 @@ export function createBuscarView(root) {
   };
   rejilla.addEventListener('touchend', () => acabarGesto(false), { passive: true });
   rejilla.addEventListener('touchcancel', () => acabarGesto(true), { passive: true });
+  // Mantener el dedo en la miniatura pasa fotogramas del vídeo (en el texto, selecciona la fila).
+  pasarFotogramas(rejilla, {
+    activo: () => !seleccion?.modo,
+    alEmpezar: () => {
+      gesto = null;
+      anularClic = true;
+    },
+    alSoltar: () => setTimeout(() => (anularClic = false), 400),
+    alFallar: error => toast(t('buscar.previa.error', { error }), 'error', 5000),
+  });
   // Tras deslizar, el «clic» que manda el navegador al soltar no abre la ficha.
   rejilla.addEventListener(
     'click',
@@ -1768,6 +1834,10 @@ export function createBuscarView(root) {
     mismoFichero = new Map();
     estado = new Map();
     descartados.clear();
+    duracionPedida.clear();
+    ocultarFallan = true;
+    ultimaPasada = null;
+    cargarOrden();
     copias = new Map();
     enBiblioteca = new Map();
     enviados = new Map();
@@ -2451,16 +2521,19 @@ export function createBuscarView(root) {
     });
     const caja = el('div', { className: 'buscar__previa', children: [estado] });
     abrirHoja({ titulo: tituloFila, contenido: [caja], clase: 'buscar__hoja-previa' });
-    fetch(`/api/vista-previa?url=${encodeURIComponent(enlace)}`, { credentials: 'same-origin' })
+    const direccion = `/api/vista-previa?url=${encodeURIComponent(enlace)}`;
+    fetch(direccion, { credentials: 'same-origin' })
       .then(async res => {
         if (!res.ok) {
           const datos = await res.json().catch(() => ({}));
           throw new Error(datos.error?.message || datos.error || datos.message || res.statusText);
         }
-        const url = URL.createObjectURL(await res.blob());
+        // La misma dirección (queda en la caché del navegador): una «blob:» la corta la política
+        // de contenido, y la vista previa no llegaba a verse.
+        await res.blob();
         const img = el('img', {
           className: 'buscar__previa-img',
-          attrs: { alt: t('buscar.previa.alt', { titulo: tituloFila }), src: url },
+          attrs: { alt: t('buscar.previa.alt', { titulo: tituloFila }), src: direccion },
         });
         caja.replaceChildren(img);
       })
@@ -2538,6 +2611,42 @@ export function createBuscarView(root) {
         : t('buscar.estado.terminado');
   }
 
+  /** Los primeros sin duración: se pide cuando la búsqueda terminó (antes ya va el servidor). */
+  const duracionPedida = new Set();
+  function pedirDuraciones(pasada, buscando) {
+    if (buscando || enCola) return;
+    const faltan = resultados
+      .filter(r => {
+        const m = pasada.motivos.get(r);
+        return (
+          (m === null || m === 'duracion') && !Number.isFinite(r.durationSeconds) && !r.suspect
+        );
+      })
+      .filter(r => r.sourceUrl && r.sourceUrl !== r.url);
+    const orden = new Map(pasada.pintar.map((r, i) => [r, i]));
+    faltan.sort((a, b) => (orden.get(a) ?? 1e9) - (orden.get(b) ?? 1e9));
+    const items = faltan.slice(0, 20).filter(r => !duracionPedida.has(r.url));
+    if (!items.length) return;
+    for (const r of items) duracionPedida.add(r.url);
+    fetch('/api/buscar/duraciones', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: items.map(r => ({ url: r.url, sourceUrl: r.sourceUrl })) }),
+    })
+      .then(r => (r.ok ? r.json() : { items: [] }))
+      .then(({ items: hechos = [] }) => {
+        const por = new Map(hechos.map(d => [d.url, d]));
+        for (const r of resultados) {
+          const d = por.get(r.url);
+          if (!d || Number.isFinite(r.durationSeconds)) continue;
+          r.durationSeconds = d.durationSeconds;
+          r.duration = d.duration;
+        }
+        if (hechos.length) pintarResultados();
+      })
+      .catch(() => {});
+  }
+
   let ultimaFirmaMarcas = '';
   function pintarResultados() {
     if (zonaResultados.hidden) return;
@@ -2583,6 +2692,12 @@ export function createBuscarView(root) {
     for (const r of resultados) {
       cuentaPagina.set(clavePagina(r), (cuentaPagina.get(clavePagina(r)) || 0) + 1);
     }
+    // Al bajar por la lista, lo pintado queda fijo; arriba del todo se vuelve a ordenar.
+    lugares =
+      !reordenar && ultimaPasada && rejilla.getBoundingClientRect().top < 0
+        ? new Map(ultimaPasada.pintar.slice(0, verHasta).map((r, i) => [r.url, i]))
+        : null;
+    reordenar = false;
     const pasada = calcular();
     ultimaPasada = pasada;
     const { lista } = pasada;
@@ -2620,12 +2735,15 @@ export function createBuscarView(root) {
       ocultarEnviados ? pasada.ocultos.get('enviado') || 0 : 0,
       'buscar.enviados.cuenta'
     );
+    contar(cuentaFallan, pasada.ocultos.get('falla') || 0, 'buscar.fallan.cuenta');
     contar(cuentaDescartados, descartados.size, 'buscar.descartados');
     botonParar.hidden = !quedan;
     botonParar.textContent = t('buscar.parar');
 
     // Lo oculto por los filtros (sin contar «ya lo tengo» y «enviado», que tienen su contador).
-    const ocultosFiltro = [...pasada.ocultos].filter(([m]) => m !== 'tengo' && m !== 'enviado');
+    const ocultosFiltro = [...pasada.ocultos].filter(
+      ([m]) => !['tengo', 'enviado', 'falla'].includes(m)
+    );
     const totalOcultos = ocultosFiltro.reduce((a, [, n]) => a + n, 0);
     if (verN) {
       verN.textContent = t('buscar.filtros.ver', { n: lista.length });
@@ -2690,6 +2808,7 @@ export function createBuscarView(root) {
       rejilla,
       pintar.slice(0, verHasta).map(r => filaDe(r, pasada))
     );
+    pedirDuraciones(pasada, buscando);
     const quedanPorPintar = pintar.length - Math.min(verHasta, pintar.length);
     masResultados.hidden = quedanPorPintar <= 0;
     if (quedanPorPintar > 0) botonVerMas.textContent = t('buscar.verMas', { n: quedanPorPintar });

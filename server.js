@@ -79,6 +79,10 @@ require('./src/services/actualizaciones').arrancar();
 
 // Búsquedas programadas: se mira cada pocos minutos si toca alguna (empieza sin ninguna).
 require('./src/services/programadas').arrancar();
+// «Más como este» que quedó a medias por un reinicio.
+require('./src/services/mas')
+  .reanudar()
+  .catch(error => logger.warn(`Buscar más: ${error.message}`));
 
 // Paso 3: al rato de arrancar, se prueba una vez lo configurado de lo que aún no se sabe nada
 // (Ajustes → Diagnóstico → Servicios). Abrir esa pantalla no prueba nada.

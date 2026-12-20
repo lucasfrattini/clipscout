@@ -36,6 +36,52 @@ router.post('/recoger/con-nombre', async (req, res) => {
   }
 });
 
+/** GET /api/buscar/orden — con qué puntuar los resultados: sitios fiables, gustos y lo quitado. */
+router.get('/buscar/orden', async (req, res) => {
+  try {
+    res.json(await require('../services/gustos').paraOrdenar());
+  } catch (error) {
+    errores.responder(req, res, error, logger);
+  }
+});
+
+/** POST /api/buscar/quitados {items: [{titulo, url}], termino, deshacer?} — lo que se quitó a mano. */
+router.post('/buscar/quitados', async (req, res) => {
+  try {
+    const { items, termino = '', deshacer = false } = req.body || {};
+    await require('../services/gustos').anotar(
+      deshacer === true ? 'devuelto' : 'quitado',
+      items,
+      String(termino).slice(0, 300)
+    );
+    res.json({ ok: true });
+  } catch (error) {
+    errores.responder(req, res, error, logger);
+  }
+});
+
+/** POST /api/buscar/duraciones {items: [{url, sourceUrl}]} — la duración de los primeros (hasta 20). */
+router.post('/buscar/duraciones', async (req, res) => {
+  try {
+    const { dominiosSitios } = require('./thumbnail');
+    const { dominioBase } = require('../lib/firmaProxy');
+    const sitios = await dominiosSitios();
+    const items = (Array.isArray(req.body?.items) ? req.body.items : [])
+      .slice(0, 20)
+      .filter(it => {
+        try {
+          return sitios.has(dominioBase(new URL(it.sourceUrl).hostname));
+        } catch {
+          return false;
+        }
+      })
+      .map(it => ({ url: String(it.url || ''), sourceUrl: String(it.sourceUrl) }));
+    res.json({ items: await require('../services/duraciones').completar(items) });
+  } catch (error) {
+    errores.responder(req, res, error, logger);
+  }
+});
+
 router.get('/buscar/sitios', async (req, res, next) => {
   try {
     const sitios = await listarSitios();

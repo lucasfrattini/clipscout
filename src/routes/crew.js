@@ -428,6 +428,7 @@ router.delete(
     const dominio =
       typeof req.query.dominio === 'string' ? req.query.dominio.trim().toLowerCase() : '';
     await estadisticas.ponerACero(dominio || null);
+    if (!dominio) await require('../services/gustos').olvidar();
     return { ok: true };
   })
 );
@@ -484,12 +485,12 @@ router.get(
 router.put(
   '/ajustes/jdownloader',
   manejar(async req => {
-    const { url = '', autostart = true, biblioteca = null } = req.body || {};
+    const { url = '', autostart = true, biblioteca = null, otroSitio = true } = req.body || {};
     if (String(url).trim()) {
       const prueba = await jd.probar(url);
       if (!prueba.ok) throw new crew.ErrorCrew(prueba.error);
     }
-    return jd.guardar({ url, autostart, biblioteca });
+    return jd.guardar({ url, autostart, biblioteca, otroSitio });
   })
 );
 
@@ -584,7 +585,21 @@ router.get(
 
 router.post(
   '/ajustes/jdownloader/enviar',
-  manejar(req => jd.enviar(req.body || {}))
+  manejar(async req => {
+    const cuerpo = req.body || {};
+    const r = await jd.enviar(cuerpo);
+    // Mandado a mano: cuenta a favor de lo que dice el título (orden «mejores primero»).
+    if (Array.isArray(cuerpo.links)) {
+      require('../services/gustos')
+        .anotar(
+          'enviado',
+          cuerpo.links.map((url, i) => ({ url, titulo: cuerpo.titulos?.[i] })),
+          String(cuerpo.termino || '')
+        )
+        .catch(() => {});
+    }
+    return r;
+  })
 );
 
 /* ── Copias de seguridad de data/ ───────────────────────────────────── */

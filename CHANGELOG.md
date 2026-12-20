@@ -1,5 +1,19 @@
 # Cambios
 
+## 2.43.0
+
+- Buscar ordena por **mejores primero**: lo que lleva lo buscado, en sitios que descargan bien, con lo que más se mira
+  en clipkeeper (0.76) y sin lo que se quita de la lista una y otra vez. Los otros órdenes siguen en «Filtros». La lista
+  no se mueve mientras se recorre.
+- Los sitios que fallan más de la mitad de las descargas salen aparte, con su contador.
+- **Mantener el dedo en la miniatura pasa fotogramas** del vídeo; moverlo a los lados elige cuál. Manteniendo en el
+  texto se sigue seleccionando la fila.
+- Si una descarga falla sin remedio, se busca **la misma escena en otro sitio** y se manda sola, una vez (se apaga en
+  Ajustes → JDownloader).
+- La duración que falta se completa también para los primeros de la lista al terminar la búsqueda.
+- Protocolo: `/mas` («Más como este» de clipkeeper) y `/otro-sitio`. Ver `docs/CREW.md`.
+- Arreglado: «Vista previa» no llegaba a verse (la cortaba la política de contenido de la página).
+
 ## 2.42.0
 
 - Búsqueda web: buscador por API además de SearXNG, en Ajustes → Búsqueda (proveedor y clave). «Serper» da

@@ -1718,3 +1718,39 @@ cg-cabecera[atras]:not([data-sin-atras]) .cs-cabecera-logo {
     display: none;
   }
 }
+
+/* Mantener el dedo en la miniatura: pasan los fotogramas del vídeo, encima de ella. */
+.buscar__imagen {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.buscar__pase {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+.buscar__pase canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.buscar__pase--cargando {
+  background: rgb(0 0 0 / 55%);
+}
+.buscar__pase--cargando::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border: 3px solid rgb(255 255 255 / 30%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: buscar-pase 0.9s linear infinite;
+}
+@keyframes buscar-pase {
+  to {
+    transform: rotate(1turn);
+  }
+}

@@ -24,6 +24,7 @@ const TIPOS = new Set([
   'paquete_fallido',
   'paquete_incompleto',
   'sitio_roto',
+  'otro_sitio',
   'busqueda_terminada',
   'disco_bajo',
   'disco_critico',

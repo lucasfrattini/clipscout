@@ -699,6 +699,7 @@ export const es = {
   'aj.jd.url.hint': 'Normalmente http://<ip-de-jdownloader>:3128. Déjala vacía para desactivarlo.',
   'aj.jd.autostart':
     'Empezar a descargar en cuanto llegue (si no, queda en el capturador de enlaces)',
+  'aj.jd.otroSitio': 'Si una descarga falla, buscar el mismo vídeo en otro sitio y bajarlo',
   'aj.jd.responde': '✓ Responde: JDownloader {version} · descarga en {carpeta}',
   'aj.jd.guardado': 'JDownloader guardado',
   'aj.jd.quitado': 'JDownloader desactivado',
@@ -991,6 +992,7 @@ export const es = {
   'buscar.frase.titulo':
     'Oculta lo que no lleva las palabras buscadas seguidas, en ese orden (con contador).',
   'buscar.orden': 'Ordenar',
+  'buscar.orden.mejores': 'mejores primero',
   'buscar.orden.llegada': 'por llegada',
   'buscar.orden.relevancia': 'por relevancia',
   'buscar.orden.duracion': 'por duración',
@@ -1257,6 +1259,10 @@ export const es = {
   'buscar.ocultarTengo': 'Ocultar lo que ya tengo',
   'buscar.ocultarTengo.detalle': 'Según tu biblioteca de clipkeeper',
   'buscar.ocultarEnviados': 'Ocultar lo ya enviado a descargar',
+  'buscar.oculto.falla': 'Este sitio falla al descargar',
+  'buscar.oculto.falla.n': '{n} de sitios que fallan',
+  'buscar.fallan.cuenta.uno': '1 de un sitio que falla',
+  'buscar.fallan.cuenta.varios': '{n} de sitios que fallan',
   'buscar.oculto.tengo': 'Ya lo tienes',
   'buscar.oculto.tengo.n': '{n} que ya tienes',
   'buscar.oculto.enviado': 'Ya enviado',
@@ -1590,6 +1596,7 @@ export const es = {
   'aviso.paquete_fallido': 'Descarga con fallos: {nombre}',
   'aviso.paquete_incompleto':
     'Descarga incompleta: {nombre} ({faltan} de {total} no entraron en JDownloader)',
+  'aviso.otro_sitio': 'Buscados en otro sitio: {pedidos} · mandados: {mandados}',
   'aviso.sitio_roto': '{dominio} ya no da resultados: revisa su configuración',
   'aviso.busqueda_terminada': 'Búsqueda terminada: «{q}», {total} resultados',
   'aj.notif.titulo': 'Avisos',

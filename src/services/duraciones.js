@@ -137,4 +137,30 @@ function crear({ signal, publicar, buscar = fetchHtml } = {}) {
   };
 }
 
-module.exports = { crear, leFalta };
+/**
+ * La duración de unos pocos resultados ya hallados (los primeros de la lista, lo que se guarda en
+ * «Más como este»), fuera del tope por búsqueda. Cambia los `items` en sitio y devuelve los que se
+ * completaron.
+ */
+async function completar(items, { signal, buscar } = {}) {
+  const hechos = [];
+  const c = crear({
+    signal,
+    ...(buscar ? { buscar } : {}),
+    publicar: ev => {
+      for (const d of ev.items) {
+        for (const it of items) {
+          if (it.url !== d.url || Number.isFinite(it.durationSeconds)) continue;
+          it.durationSeconds = d.durationSeconds;
+          it.duration = d.duration;
+          hechos.push(d);
+        }
+      }
+    },
+  });
+  c.anotar(items);
+  await c.esperar();
+  return hechos;
+}
+
+module.exports = { crear, completar, leFalta };

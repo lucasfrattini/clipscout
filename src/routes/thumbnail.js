@@ -118,6 +118,9 @@ router.get('/vista-previa', async (req, res, next) => {
     const r = await generar(ficha);
     res.set('Content-Type', 'image/jpeg');
     res.set('Cache-Control', 'private, max-age=3600');
+    // Para pasarlos de uno en uno: cuántos hay y en cuántas columnas están (4 px entre uno y otro).
+    res.set('X-Fotogramas', String(r.fotogramas || 1));
+    res.set('X-Columnas', String(Math.min(config.vistaPrevia.columnas, r.fotogramas || 1)));
     if (r.duracion) res.set('X-Duracion', String(Math.round(r.duracion)));
     res.send(r.jpeg);
   } catch (error) {
@@ -126,3 +129,4 @@ router.get('/vista-previa', async (req, res, next) => {
 });
 
 module.exports = router;
+module.exports.dominiosSitios = dominiosSitios;

@@ -343,6 +343,23 @@ const config = {
     maxTrabajos: intFromEnv('MEJORAR_MAX_TRABAJOS', 20),
   },
 
+  /** Orden «mejores primero» (services/gustos.js). */
+  orden: {
+    gustosCacheMs: intFromEnv('ORDEN_GUSTOS_CACHE_MS', 10 * 60 * 1000),
+    // Con menos envíos que estos, un sitio ni suma ni resta
+    minEnviados: intFromEnv('ORDEN_MIN_ENVIADOS', 5),
+  },
+
+  /** «Más como este» y «por otro sitio» (services/mas.js). */
+  mas: {
+    guardadas: intFromEnv('MAS_GUARDADAS', 30),
+    resultados: intFromEnv('MAS_RESULTADOS', 20),
+    // Cuántos baja solo cuando se pide bajar, y desde qué duración (menos suele ser un avance)
+    bajar: intFromEnv('MAS_BAJAR', 3),
+    minimoBajarSeg: intFromEnv('MAS_MINIMO_BAJAR_SEG', 180),
+    maxOtroSitio: intFromEnv('MAS_MAX_OTRO_SITIO', 200),
+  },
+
   /** NU-8 «Huecos» (C7): cuántos resultados dice cada sitio que tiene. Mejor esfuerzo. */
   recuento: {
     cacheMs: intFromEnv('RECUENTO_CACHE_MS', 24 * 60 * 60 * 1000),

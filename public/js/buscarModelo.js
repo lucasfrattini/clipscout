@@ -5,7 +5,7 @@
  * Pruebas en `tests/fase4-buscar-modelo.test.js`.
  */
 
-import { contieneAlguna, textoDe } from './filtros.js';
+import { contieneAlguna, normalizar, textoDe } from './filtros.js';
 import { plegarAlbumes } from './albumes.js';
 
 /**
@@ -49,6 +49,54 @@ export function crearTextoNormal() {
   };
 }
 
+/* ── «Mejores primero» (2.43) ─────────────────────────────────────────── */
+
+export function dominioDeUrl(enlace) {
+  try {
+    return new URL(enlace).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Nota de un resultado con lo que da `GET /api/buscar/orden`. Espejo de `src/lib/puntuar.js`
+ * (tests/orden-mejores.test.js pasa la misma batería por los dos).
+ */
+export function puntuar(r, orden) {
+  const dominio = dominioDeUrl(enlaceDe(r));
+  const texto = ` ${normalizar(r.title)
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()} `;
+  const sitio = orden.sitios?.[dominio];
+  let nota = !Number.isFinite(r.relevancia) || r.relevancia >= 80 ? 10 : r.relevancia / 10;
+  nota += 4 * (sitio ? sitio.exito : 0.75);
+  let mejor = 0;
+  let peor = 0;
+  for (const g of orden.gustos || []) {
+    if (!g.nombres.some(n => texto.includes(` ${n} `))) continue;
+    mejor = Math.max(mejor, g.puntos);
+    peor = Math.min(peor, g.puntos);
+  }
+  nota += 2 * (mejor + peor);
+  let quitada = 0;
+  for (const p of new Set(texto.trim().split(' '))) {
+    if (Object.hasOwn(orden.palabras || {}, p)) quitada = Math.min(quitada, orden.palabras[p]);
+  }
+  return nota + 2 * quitada + (orden.quitados?.[dominio] || 0);
+}
+
+/**
+ * Lo ya pintado se queda donde está y lo que llega va detrás: mientras se recorre la lista, una
+ * tanda nueva no mueve lo que está debajo del dedo. `lugares`: r.url → posición. Pura.
+ */
+export function respetarLugares(lista, lugares) {
+  if (!lugares?.size) return lista;
+  const viejos = lista.filter(r => lugares.has(r.url));
+  viejos.sort((a, b) => lugares.get(a.url) - lugares.get(b.url));
+  return [...viejos, ...lista.filter(r => !lugares.has(r.url))];
+}
+
 /**
  * Filtros de la lista: deciden qué se MUESTRA, nunca qué se busca.
  * @typedef {object} Filtros
@@ -56,6 +104,7 @@ export function crearTextoNormal() {
  * @property {boolean} ocultarEnviados   lo ya mandado a JDownloader (CS-N7)
  * @property {Map|Set} enBiblioteca      fichas que ya están en clipkeeper
  * @property {Map|Set} enviados          fichas ya enviadas
+ * @property {Set<string>} [sitiosFallan] dominios cuyas descargas fallan más de la mitad
  * @property {string[]} contener         alguna de estas frases (normalizadas)
  * @property {string[]} excluir          ninguna de estas
  * @property {boolean} soloFrase         la frase exacta, seguida
@@ -69,6 +118,7 @@ export function motivoOculto(r, f) {
   if (r.bloqueada) return 'bloqueada';
   if (f.ocultarTengo && f.enBiblioteca.has(enlaceDe(r))) return 'tengo';
   if (f.ocultarEnviados && f.enviados.has(enlaceDe(r))) return 'enviado';
+  if (f.sitiosFallan?.has(dominioDeUrl(enlaceDe(r)))) return 'falla';
   if (f.excluir.length && contieneAlguna(f.textoNormal(r), f.excluir)) return 'excluir';
   if (f.contener.length && !contieneAlguna(f.textoNormal(r), f.contener)) return 'contener';
   // Sin dato (un enlace pegado no tiene término) no se oculta: no se sabe.
@@ -84,18 +134,21 @@ export function motivoOculto(r, f) {
 }
 
 /**
- * Orden elegido ('llegada' | 'relevancia' | 'duracion'). Los que no tienen el dato van siempre al
+ * Orden elegido ('mejores' | 'llegada' | 'relevancia' | 'duracion'). Los que no tienen el dato van siempre al
  * final (la misma regla que la lista del Explorador); el orden de llegada desempata, así la lista
  * no baila con cada tanda.
  */
-export function ordenar(lista, orden) {
+export function ordenar(lista, orden, nota = null) {
   if (orden === 'llegada') return lista;
+  if (orden === 'mejores' && !nota) return lista; // aún sin datos con qué puntuar
   const valor = r =>
-    orden === 'relevancia'
-      ? r.relevancia
-      : Number.isFinite(r.durationSeconds)
-        ? r.durationSeconds
-        : null;
+    orden === 'mejores'
+      ? nota(r)
+      : orden === 'relevancia'
+        ? r.relevancia
+        : Number.isFinite(r.durationSeconds)
+          ? r.durationSeconds
+          : null;
   return lista
     .map((r, i) => ({ r, i, v: valor(r) }))
     .sort((a, b) => {
@@ -132,11 +185,11 @@ export function plegarRepetidos(lista, copias) {
  * plegaron.
  *
  * @param {object[]} resultados todo lo encontrado, en orden de llegada
- * @param {object} e  { orden, enPestana(r), filtros: Filtros, ocultarRepetidos, copias,
+ * @param {object} e  { orden, nota(r), lugares, enPestana(r), filtros: Filtros, ocultarRepetidos, copias,
  *                      albumesAbiertos, verOcultos }
  */
 export function calcularLista(resultados, e) {
-  const base = ordenar(resultados, e.orden).filter(e.enPestana);
+  const base = respetarLugares(ordenar(resultados, e.orden, e.nota), e.lugares).filter(e.enPestana);
   const motivos = new Map(base.map(r => [r, motivoOculto(r, e.filtros)]));
   const sinOcultos = base.filter(r => !motivos.get(r));
   const plegar = lista => (e.ocultarRepetidos ? plegarRepetidos(lista, e.copias) : lista);

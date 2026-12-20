@@ -10,6 +10,7 @@ const fotos = require('../services/fotos');
 const personas = require('../services/personas');
 const seguir = require('../services/seguir');
 const mejorar = require('../services/mejorar');
+const mas = require('../services/mas');
 const { reenviar } = require('../services/reenviar');
 const { recuento } = require('../services/recuento');
 
@@ -90,6 +91,39 @@ protocolo.post(
 protocolo.post(
   '/reenviar',
   manejar(req => reenviar(req.body || {}))
+);
+
+// C9 · «Más como este» (2.43): buscar por la persona y las etiquetas de un vídeo.
+protocolo.post(
+  '/mas',
+  manejar(req => mas.pedir(req.body || {}), 202)
+);
+protocolo.get(
+  '/mas',
+  manejar(() => mas.listar())
+);
+protocolo.get(
+  '/mas/:id/:n.jpg',
+  manejar(async (req, res) => {
+    const { buffer, contentType } = await mas.miniatura(req.params.id, req.params.n);
+    res.set('Content-Type', contentType);
+    res.set('Cache-Control', 'private, max-age=86400');
+    res.send(buffer);
+  })
+);
+protocolo.post(
+  '/mas/:id/enviar',
+  manejar(req => mas.enviar(req.params.id, req.body || {}))
+);
+protocolo.post(
+  '/mas/:id/quitar',
+  manejar(req => mas.quitar(req.params.id))
+);
+
+// C10 · Lo que no llegó: la misma escena desde otro sitio.
+protocolo.post(
+  '/otro-sitio',
+  manejar(req => mas.porOtroSitio(req.body || {}), 202)
 );
 
 // C7 · Recuento por término

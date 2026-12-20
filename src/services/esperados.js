@@ -57,6 +57,10 @@ function limpiarItem(it = {}) {
       Number.isInteger(sustituye)
         ? sustituye
         : null,
+    // La misma escena desde otro sitio: lo esperado del que falló deja de esperarse.
+    ...(/^https?:\/\//i.test(it.en_lugar_de || '')
+      ? { en_lugar_de: texto(it.en_lugar_de, 2000) }
+      : {}),
     // Mandada como película: clipkeeper la lleva a su biblioteca de Películas al llegar.
     ...(it.pelicula === true ? { pelicula: true } : {}),
   };

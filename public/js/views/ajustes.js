@@ -528,6 +528,7 @@ export function createAjustesView(raiz) {
       attrs: { type: 'text', spellcheck: 'false', placeholder: 'http://192.168.1.10:3128' },
     });
     const autostart = el('input', { attrs: { type: 'checkbox', checked: true } });
+    const otroSitio = el('input', { attrs: { type: 'checkbox', checked: true } });
     const biblioteca = el('select', {
       className: 'input',
       children: [el('option', { attrs: { value: '' }, text: t('aj.jd.biblioteca.ninguna') })],
@@ -559,6 +560,7 @@ export function createAjustesView(raiz) {
       .then(d => {
         url.value = d.url || '';
         autostart.checked = d.autostart !== false;
+        otroSitio.checked = d.otroSitio !== false;
         bibliotecaGuardada = d.biblioteca ?? null;
         if (bibliotecaGuardada !== null) biblioteca.value = String(bibliotecaGuardada);
         // Al abrir no se llama al gestor (era un POST en cada visita): la última prueba, si es
@@ -579,6 +581,7 @@ export function createAjustesView(raiz) {
         campo(t('aj.jd.url'), url, t('aj.jd.url.hint')),
         campo(t('aj.jd.biblioteca'), biblioteca, t('aj.jd.biblioteca.hint')),
         el('label', { className: 'ajustes-casilla', children: [autostart, t('aj.jd.autostart')] }),
+        el('label', { className: 'ajustes-casilla', children: [otroSitio, t('aj.jd.otroSitio')] }),
         el('div', {
           className: 'ajustes-acciones',
           children: [
@@ -601,6 +604,7 @@ export function createAjustesView(raiz) {
             await ajustes.guardarJd({
               url: url.value,
               autostart: autostart.checked,
+              otroSitio: otroSitio.checked,
               biblioteca: biblioteca.value === '' ? null : Number(biblioteca.value),
             });
             toast(t(url.value.trim() ? 'aj.jd.guardado' : 'aj.jd.quitado'));

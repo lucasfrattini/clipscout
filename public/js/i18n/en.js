@@ -693,6 +693,7 @@ export const en = {
   'aj.jd.url.hint': 'Usually http://<jdownloader-ip>:3128. Leave it empty to turn it off.',
   'aj.jd.autostart':
     'Start downloading as soon as it arrives (otherwise it waits in the link grabber)',
+  'aj.jd.otroSitio': 'If a download fails, look for the same video on another site and get it',
   'aj.jd.responde': '✓ Responds: JDownloader {version} · downloads to {carpeta}',
   'aj.jd.guardado': 'JDownloader saved',
   'aj.jd.quitado': 'JDownloader turned off',
@@ -985,6 +986,7 @@ export const en = {
   'buscar.frase.titulo':
     "Hides results that don't have the searched words together, in that order (counted).",
   'buscar.orden': 'Sort',
+  'buscar.orden.mejores': 'best first',
   'buscar.orden.llegada': 'as they arrive',
   'buscar.orden.relevancia': 'by relevance',
   'buscar.orden.duracion': 'by length',
@@ -1250,6 +1252,10 @@ export const en = {
   'buscar.ocultarTengo': 'Hide what I already have',
   'buscar.ocultarTengo.detalle': 'According to your clipkeeper library',
   'buscar.ocultarEnviados': 'Hide what was already sent to download',
+  'buscar.oculto.falla': 'Downloads from this site fail',
+  'buscar.oculto.falla.n': '{n} from failing sites',
+  'buscar.fallan.cuenta.uno': '1 from a failing site',
+  'buscar.fallan.cuenta.varios': '{n} from failing sites',
   'buscar.oculto.tengo': 'Already yours',
   'buscar.oculto.tengo.n': '{n} you already have',
   'buscar.oculto.enviado': 'Already sent',
@@ -1584,6 +1590,7 @@ export const en = {
   'aviso.paquete_fallido': 'Download with errors: {nombre}',
   'aviso.paquete_incompleto':
     'Download incomplete: {nombre} ({faltan} of {total} never got into JDownloader)',
+  'aviso.otro_sitio': 'Looked up elsewhere: {pedidos} · sent: {mandados}',
   'aviso.sitio_roto': '{dominio} no longer gives results: check its setup',
   'aviso.busqueda_terminada': 'Search finished: “{q}”, {total} results',
   'aj.notif.titulo': 'Alerts',

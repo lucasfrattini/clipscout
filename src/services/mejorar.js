@@ -258,4 +258,13 @@ async function enviar(id, cuerpo = {}) {
   return { enviados, fallos };
 }
 
-module.exports = { iniciar, estado, enviar, candidatosPara, altoDe, usarBusqueda, MAX_ITEMS };
+module.exports = {
+  iniciar,
+  estado,
+  enviar,
+  candidatosPara,
+  altoDe,
+  buscarPorDefecto,
+  usarBusqueda,
+  MAX_ITEMS,
+};

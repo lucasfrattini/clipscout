@@ -231,7 +231,7 @@ async function hacer(ficha) {
           logger.warn(`Vista previa: fotograma en ${Math.round(s)} s: ${error.message}`);
         }
       }
-      if (jpegs.length) return { jpeg: await juntar(jpegs), duracion: d };
+      if (jpegs.length) return { jpeg: await juntar(jpegs), duracion: d, fotogramas: jpegs.length };
     } catch (error) {
       ultimoError = error;
     }

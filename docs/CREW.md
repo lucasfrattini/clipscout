@@ -523,3 +523,49 @@ detalle, veces, ultima}`. Como mucho 500 entradas y 2 MB (salen las que hace má
   → `202`. Como mucho `ERRORES_INTERFAZ_POR_MINUTO` (30) por minuto; `donde` es solo la pantalla.
 - **Protocolo**: `GET /api/crew/v1/errores` (clave de conexión o de administración; está en la lista
   de permisos) responde lo mismo que `GET /api/errores`, para que una app pueda enseñar los de todas.
+
+## Lo que se mira y lo que no llega (2026-12-20: clipkeeper 0.76, clipscout 2.43, clipcut 0.17)
+
+Todo con clave de conexión o de administración. Es compatible: una app anterior responde 404 sin
+`codigo` y quien llama sigue sin ello.
+
+### clipkeeper `GET /gustos`
+
+Qué se mira más, para ordenar resultados (clipscout). `{"personas": [{"id", "nombre", "alias": [],
+"puntos"}], "etiquetas": [{"id", "nombre", "puntos"}]}`; `puntos` puede ser negativo. Vacío si en
+clipkeeper está apagado «Aprender de lo que miro».
+
+### clipkeeper `POST /momentos`
+
+`{"ids": [1, 2]}` → `{"momentos": [{"id", "desde", "hasta", "motivo", "puntos"}]}`: el mejor trozo de cada
+vídeo en segundos (clipcut, compilados). Los de menos de 12 s no salen.
+
+### clipkeeper `POST /esperados`: campo nuevo `en_lugar_de`
+
+Dirección de origen de una descarga que falló y que este item reemplaza: lo que se esperaba de ella
+pasa a `descartado`.
+
+### clipcut `POST /recortar` y `GET /recortar/{id}`
+
+clipkeeper pide guardar uno o varios trozos como un vídeo nuevo, sin abrir el editor: `{"titulo", "clips":
+[{"video_id", "desde", "hasta"}], "sustituir": false, "corto": true}` → 201 `{"trabajo"}`; con `sustituir`
+(un solo trozo) pasa a ser el fichero de esa ficha. `GET` → `{"estado", "progreso", "error"}`.
+
+### clipscout `POST /mas`, «Más como este»
+
+`{"video_id", "titulo", "personas": [{"nombre", "alias": []}], "etiquetas": [], "biblioteca_id", "carpeta",
+"bajar": false}` → 202 `{"id"}`. Busca de fondo por la primera persona (sin persona, por las etiquetas). Con
+`bajar`, manda lo mejor a esa carpeta. 400 `sin_termino` sin persona ni etiquetas.
+
+- `GET /mas` → `{"buscas": [{"id", "video_id", "termino", "estado": "en_cola|buscando|listo|error", "bajar",
+"enviados", "error", "fecha", "resultados": [{"url", "titulo", "sitio", "duracion", "alto", "imagen"}]}]}`.
+- `GET /mas/{id}/{n}.jpg`: la miniatura del resultado `n`, si `imagen`.
+- `POST /mas/{id}/enviar` `{"urls": []}` → `{"enviados"}`. Solo direcciones de esa búsqueda.
+- `POST /mas/{id}/quitar` → `{"ok": true}`.
+
+### clipscout `POST /otro-sitio`
+
+`{"items": [{"titulo", "personas": [], "etiquetas": [], "duracion", "origen_url", "biblioteca_id", "carpeta",
+"sustituye_video_id"}]}` → 202 `{"pedidos"}`. Busca de fondo la misma escena (nombre, título parecido y
+duración ±3 %) en un sitio que no sea el de `origen_url` y la manda. Sin duración con la que comparar, no
+manda nada.

@@ -113,7 +113,7 @@ async function probarSinApuntar(url) {
  * `biblioteca`: id de la biblioteca de clipkeeper que es la carpeta de descargas de JDownloader
  * (la misma carpeta vista desde las dos máquinas). Sus subcarpetas se ofrecen como destino.
  */
-async function guardar({ url = '', autostart = true, biblioteca = null } = {}) {
+async function guardar({ url = '', autostart = true, biblioteca = null, otroSitio = true } = {}) {
   const limpia = String(url).trim() ? crew.normalizarUrl(url) : '';
   const id =
     Number.isInteger(Number(biblioteca)) && biblioteca !== null && biblioteca !== ''
@@ -121,7 +121,12 @@ async function guardar({ url = '', autostart = true, biblioteca = null } = {}) {
       : null;
   const antes = (await ajustes()).url || '';
   await crew.cambiar(d => {
-    d.jdownloader = { url: limpia, autostart: autostart !== false, biblioteca: id };
+    d.jdownloader = {
+      url: limpia,
+      autostart: autostart !== false,
+      biblioteca: id,
+      otroSitio: otroSitio !== false,
+    };
   });
   // Dirección nueva: lo apuntado de la anterior ya no vale, y se mira ya si responde.
   if (limpia !== antes) {
@@ -161,6 +166,7 @@ async function enviar({
   bibliotecaId = null,
   carpetaEsperados = null,
   pelicula = false,
+  intento = 1,
 } = {}) {
   const { url, autostart = true, biblioteca = null } = await ajustes();
   if (!url) throw new ErrorJd('JDownloader no está configurado (pestaña Ajustes).', 409);
@@ -230,7 +236,32 @@ async function enviar({
   // Se apunta para vigilarlo: estado, fichero directo si JDownloader no puede, aviso a clipkeeper.
   const paquetes = require('./paquetesJd');
   const idPaquete = await paquetes
-    .registrar({ nombre, carpeta: sub, destino, biblioteca, fichas: lista, jobIds: [trabajo?.id] })
+    .registrar({
+      nombre,
+      carpeta: sub,
+      destino,
+      biblioteca,
+      fichas: lista,
+      jobIds: [trabajo?.id],
+      intento,
+      // Para buscar la misma escena en otro sitio si este falla (services/mas.js).
+      detalles: Object.fromEntries(
+        pasan.map(e => [
+          e.link,
+          {
+            titulo: String(e.meta.titulo ?? e.title ?? '').slice(0, 300),
+            duracion: e.meta.duracion ?? e.duracion ?? null,
+            personas: [...nombresDe(e.meta.personas), ...nombresDe(regla?.personas)].slice(0, 10),
+            etiquetas: [...nombresDe(e.meta.etiquetas), ...nombresDe(regla?.etiquetas)].slice(
+              0,
+              20
+            ),
+            sustituye_video_id: e.meta.sustituye_video_id ?? null,
+          },
+        ])
+      ),
+      esperadosEn: { biblioteca_id: bibliotecaId ?? biblioteca, carpeta: carpetaEsperados ?? sub },
+    })
     .catch(error => logger.warn(`No se pudo apuntar el paquete: ${error.message}`));
   if (directas.length > 0) {
     mandarDirectos(url, { fichas: directas, paquete: nombre, destino, autostart, idPaquete }).catch(
@@ -332,6 +363,7 @@ async function avisarEsperados({
         titulo: e.meta.titulo ?? e.title ?? '',
         duracion: e.meta.duracion ?? e.duracion ?? null,
         sustituye_video_id: e.meta.sustituye_video_id ?? null,
+        en_lugar_de: e.meta.en_lugar_de ?? null,
         personas: unir(
           nombresDe(e.meta.personas),
           deRegla,
