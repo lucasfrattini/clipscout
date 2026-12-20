@@ -1542,7 +1542,7 @@ html:not(.cg-seleccionando) .buscar__casilla {
   .buscar__estado > .buscar__contador {
     flex: 0 0 auto;
     /* Nunca más ancho que la línea: el estado cambia solo mientras se busca y, si se salía, el
-       teléfono achicaba y agrandaba la página a cada cambio. Lo que no cabe acaba en «…». */
+       teléfono achicaba y agrandaba la página a cada cambio. */
     max-width: 100%;
   }
   .buscar__estado {
@@ -1551,8 +1551,11 @@ html:not(.cg-seleccionando) .buscar__casilla {
   .buscar__estado > .buscar__contador:not([hidden]) {
     padding: 0 3px;
   }
+  /* El estado largo («… · 299 repetidos · 126 más dentro de álbumes») baja a otra línea, entero. */
   .buscar__estado > .buscar__estado-texto {
     padding-right: 3px;
+    white-space: normal;
+    text-align: left;
   }
   .buscar__estado {
     font-size: 0.85rem;

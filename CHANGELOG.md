@@ -1,5 +1,9 @@
 # Cambios
 
+## 2.43.1
+
+- Buscar: en el teléfono, el resumen largo de resultados baja a otra línea en vez de cortarse.
+
 ## 2.43.0
 
 - Buscar ordena por **mejores primero**: lo que lleva lo buscado, en sitios que descargan bien, con lo que más se mira
