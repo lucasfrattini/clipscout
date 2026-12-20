@@ -87,6 +87,16 @@ test('las otras apps se abren con la máquina desde la que se ve la página', as
   // Viendo la página en el propio equipo, nada que cambiar.
   assert.equal(urlDeApp('http://localhost:8096', 'localhost'), 'http://localhost:8096/');
   assert.equal(urlDeApp('no es una dirección', 'equipo'), 'no es una dirección');
+  // Con https en los puertos de siempre, las otras van por el mismo nombre y cifradas.
+  const c = { cifrada: true };
+  assert.equal(
+    urlDeApp('http://192.168.1.30:8096', 'a.ejemplo.test', c),
+    'https://a.ejemplo.test:8096/'
+  );
+  assert.equal(
+    urlDeApp('http://otra.ejemplo.test', 'a.ejemplo.test', c),
+    'http://otra.ejemplo.test/'
+  );
 });
 
 /* ── «Descargar todo» sin lo que ya tienes ni lo enviado (CS-41, CS-N7) ── */

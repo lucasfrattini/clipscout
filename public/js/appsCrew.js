@@ -47,7 +47,9 @@ export function initCrewCabecera(contenedor) {
         ? el('a', {
             className: 'cg-app',
             attrs: {
-              href: urlDeApp(c.url, window.location.hostname),
+              href: urlDeApp(c.url, window.location.hostname, {
+                cifrada: window.location.protocol === 'https:' && Boolean(window.location.port),
+              }),
               title: t('crew.ir', { nombre: c.nombre }),
             },
             children: contenido(t(`rol.${app}`)),

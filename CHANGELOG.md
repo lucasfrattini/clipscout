@@ -12,6 +12,7 @@
   Ajustes → JDownloader).
 - La duración que falta se completa también para los primeros de la lista al terminar la búsqueda.
 - Protocolo: `/mas` («Más como este» de clipkeeper) y `/otro-sitio`. Ver `docs/CREW.md`.
+- Con https en los puertos de siempre (un proxy delante de las cuatro apps), los enlaces entre apps siguen en https.
 - Arreglado: «Vista previa» no llegaba a verse (la cortaba la política de contenido de la página).
 
 ## 2.42.0

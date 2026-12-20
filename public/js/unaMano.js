@@ -58,7 +58,7 @@ const LOCALES = /^(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[?::1\]?|host\.dock
  * desde el móvil eso apunta al propio teléfono. Si la guardada es local o un nombre sin dominio,
  * se cambia por la máquina desde la que se está viendo clipscout (mismo protocolo y puerto).
  */
-export function urlDeApp(guardada, hostActual) {
+export function urlDeApp(guardada, hostActual, { cifrada = false } = {}) {
   let url;
   try {
     url = new URL(guardada);
@@ -67,6 +67,13 @@ export function urlDeApp(guardada, hostActual) {
   }
   const host = url.hostname;
   const actual = String(hostActual || '');
+  // `cifrada`: esta página va por https en su puerto de siempre (un proxy delante de las cuatro), así
+  // que las otras están en el mismo nombre y también cifradas.
+  if (cifrada && actual && url.protocol === 'http:' && (host === actual || /^[\d.]+$/.test(host))) {
+    url.hostname = actual;
+    url.protocol = 'https:';
+    return url.href;
+  }
   if (!actual || LOCALES.test(actual)) return url.href;
   const sinDominio = !host.includes('.') && !host.includes(':') && !host.startsWith('[');
   if (!LOCALES.test(host) && !sinDominio) return url.href;
